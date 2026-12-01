@@ -29,7 +29,13 @@ test('the unified overview groups payments beside analytics and links to reprodu
  await expect(page.locator('.spent-value')).toHaveText('₹6,18,300');
  await expect(page.locator('.paid-today-total')).toHaveText('₹38,500');
  await expect(page.locator('.overview-range-total strong')).toHaveText('₹2,42,800');
- await expect(page.getByRole('region',{name:'Compare periods'})).toContainText('61% higher');
+ const comparison=page.getByRole('region',{name:'Compare periods'});
+ await expect(comparison).toContainText('61% higher');
+ const selectedRange=comparison.getByRole('link',{name:/^Selected range/});
+ await expect(selectedRange).toHaveAttribute('href','#/expenses?payments=completed&from=2026-10-01&to=2026-10-31');
+ await selectedRange.press('Enter');
+ await expect(page.locator('tbody tr')).toHaveCount(4);
+ await page.getByRole('link',{name:'Overview',exact:true}).first().click();
  const materials=page.getByRole('link',{name:'Materials ₹1,74,800',exact:true});
  await expect(materials).toHaveAttribute('aria-description','72% of spending');
  await materials.focus();
@@ -58,10 +64,6 @@ test('the unified overview groups payments beside analytics and links to reprodu
  await page.goBack();
  await expect(page).toHaveURL(filtered);
  await expect(page.getByLabel('Search transactions')).toHaveValue('Agarwal');
- await page.getByRole('link',{name:'Overview',exact:true}).first().click();
- await page.getByLabel('Date range').selectOption('Last month');
- await page.getByRole('region',{name:'Compare periods'}).getByRole('link',{name:/Selected range.*1 Oct.*₹2,42,800/}).press('Enter');
- await expect(page.locator('tbody tr')).toHaveCount(4);
  await page.getByRole('button',{name:'Preview as viewer'}).click();
  await expect(page.getByRole('button',{name:'Add expense',exact:true})).toHaveCount(0);
 });
