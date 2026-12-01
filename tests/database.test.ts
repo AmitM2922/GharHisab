@@ -194,6 +194,49 @@ test('PostgreSQL migration: permissions, public privacy, accounting, idempotency
  await role();
  assert((await snapshot()).payments.every((p:any)=>!('proofs' in p)));
  assert.deepEqual(await visiblePaths(),[]);
- await role(admin);await remove('payments',secondId);await remove('expenses',imageExpense);await db.exec('reset role');assert.equal((await db.query<{n:number}>('select count(*)::int n from public.payment_receipts')).rows[0].n,0);
+ await db.exec('reset role');
+ await db.exec(await readFile('supabase/migrations/202612010001_expense_payment_edits.sql','utf8'));
+ const saveExpenseWithPayments=async(p:any,changes:any[])=>(await db.query<{result:{id:string;removed_receipts:string[]}}>(
+  'select public.save_expense_with_payments($1::jsonb,$2::uuid,$3::jsonb) result',
+  [JSON.stringify(p),randomUUID(),JSON.stringify(changes)],
+ )).rows[0].result;
+ await role(admin);
+ s=await snapshot();
+ first=s.payments.find((p:any)=>p.id===first.id);
+ second=s.payments.find((p:any)=>p.id===secondId);
+ publicImageInvoice=s.expenses.find((e:any)=>e.id===imageExpense);
+ const revisedInvoice={...imageInvoice,id:imageExpense,version:publicImageInvoice.version,rate:460};
+ const firstChange={id:first.id,version:first.version,amount:25000,date:'2026-11-03',method:'Cash'};
+ const newPayment={amount:1000,date:'2026-11-30',method:'UPI'};
+ for(const viewer of [undefined,other]){
+  await role(viewer);
+  await assert.rejects(saveExpenseWithPayments(revisedInvoice,[firstChange]),/permission denied|administrator/);
+ }
+ await role(admin);
+ await assert.rejects(saveExpenseWithPayments(revisedInvoice,[{...firstChange,version:first.version-1}]),/another session/);
+ await assert.rejects(saveExpenseWithPayments(revisedInvoice,[{...firstChange,amount:27000},newPayment]),/exceeds/);
+ await assert.rejects(saveExpenseWithPayments(revisedInvoice,[{...firstChange,id:paymentIds[0]}]),/another session/);
+ s=await snapshot();
+ assert.equal(s.expenses.find((e:any)=>e.id===imageExpense).version,publicImageInvoice.version);
+ assert.equal(s.expenses.find((e:any)=>e.id===imageExpense).amount,50000);
+ assert.equal(s.payments.find((p:any)=>p.id===first.id).amount,30000);
+ assert.deepEqual(await saveExpenseWithPayments(revisedInvoice,[firstChange,newPayment]),{id:imageExpense,removed_receipts:[]});
+ s=await snapshot();
+ const revised=s.expenses.find((e:any)=>e.id===imageExpense);
+ assert.equal(revised.amount,46000);
+ assert.equal(revised.paid,46000);
+ assert.equal(s.payments.filter((p:any)=>p.expense_id===imageExpense).length,3);
+ const revisedFirst=s.payments.find((p:any)=>p.id===first.id);
+ assert.equal(revisedFirst.amount,25000);
+ assert.equal(revisedFirst.date,firstChange.date);
+ assert.equal(revisedFirst.method,firstChange.method);
+ for(const field of ['proofs','reference','notes','created_at'])assert.deepEqual(revisedFirst[field],first[field]);
+ assert.deepEqual(s.payments.find((p:any)=>p.id===secondId),second);
+ const removed=await saveExpenseWithPayments({...revisedInvoice,version:revised.version},[{id:second.id,version:second.version,amount:0}]);
+ assert.deepEqual(removed,{id:imageExpense,removed_receipts:[paths[4]]});
+ s=await snapshot();
+ assert(!s.payments.some((p:any)=>p.id===secondId));
+ assert.equal(s.expenses.find((e:any)=>e.id===imageExpense).paid,26000);
+ await remove('expenses',imageExpense);await db.exec('reset role');assert.equal((await db.query<{n:number}>('select count(*)::int n from public.payment_receipts')).rows[0].n,0);
  }finally{await db.close()}
 });

@@ -1,6 +1,6 @@
 import {supabase} from '../lib/supabase';
 import {Expense,PaymentProof} from '../data';
-import {Snapshot} from '../types';
+import {ExpensePaymentChange,Snapshot} from '../types';
 import {maxPaymentImages,paymentImagePaths,paymentImageTypes,maxPaymentImageBytes,visiblePaymentProofs} from '../lib/payment-images';
 export function check<T>({data,error}:{data:T;error:{message:string;code?:string}|null}):T{if(error)throw Object.assign(new Error(error.message),{code:error.code});return data}
 export async function readSnapshot():Promise<Snapshot>{
@@ -16,7 +16,7 @@ export async function readSnapshot():Promise<Snapshot>{
  }
  return snapshot;
 }
-export async function saveExpense(input:Omit<Expense,'id'>,existing:Expense|null,key:string){
+export async function saveExpense(input:Omit<Expense,'id'>,existing:Expense|null,key:string,payments:ExpensePaymentChange[]){
  let uploaded:string|undefined;
  let proof=input.proof?{path:input.proof.path,name:input.proof.name,type:input.proof.type}:null;
  if(input.proof?.url.startsWith('data:')){
@@ -29,13 +29,20 @@ export async function saveExpense(input:Omit<Expense,'id'>,existing:Expense|null
  }
  try{
  const {proof:_ignored,labour,...fields}=input;
- const id=check(await supabase!.rpc('save_expense',{p:{...fields,...labour,id:existing?.id,version:existing?.version,proof},request_id:key}));
- if(existing?.proof?.path&&existing.proof.path!==proof?.path)await supabase!.storage.from('receipts').remove([existing.proof.path]);
- return String(id);
+ const args={p:{...fields,...labour,id:existing?.id,version:existing?.version,proof},request_id:key};
+ const result=payments.length
+  ?check(await supabase!.rpc('save_expense_with_payments',{...args,payment_changes:payments})) as {id:string;removed_receipts:string[]}
+  :{id:check(await supabase!.rpc('save_expense',args)),removed_receipts:[] as string[]};
+ const removed=result.removed_receipts;
+ if(existing?.proof?.path&&existing.proof.path!==proof?.path)removed.push(existing.proof.path);
+ if(removed.length)await supabase!.storage.from('receipts').remove(removed);
+ return String(result.id);
  }catch(error){
  // A lost HTTP response may follow a successful commit. Only remove the newly
  // uploaded object when PostgreSQL explicitly confirms transaction rejection.
- if(uploaded&&error instanceof Error&&'code' in error&&/^[0-9A-Z]{5}$/.test(String(error.code)))await supabase!.storage.from('receipts').remove([uploaded]);
+ const code=error instanceof Error&&'code' in error?String(error.code):'';
+ if(uploaded&&(/^[0-9A-Z]{5}$/.test(code)||code==='PGRST202'))await supabase!.storage.from('receipts').remove([uploaded]);
+ if(payments.length&&code==='PGRST202')throw new Error('Direct payment edits require the expense payment edits migration in Supabase.');
  throw error}
 }
 async function savePayment(p:Record<string,unknown>,key:string,snapshot?:Snapshot){

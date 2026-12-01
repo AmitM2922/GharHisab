@@ -4,6 +4,7 @@ export type Vendor={id:string;name:string;business:string;categories:string;phon
 export type Material={id:string;name:string;unit:string;category:string;partial?:boolean};
 export type Usage={id:string;material_id:string;date:string;quantity:number;location:string;notes?:string};
 export type Payment={id:string;expense_id:string;date:string;amount:number;method:string;created_at?:string;reference?:string;notes?:string;proofs?:PaymentProof[];version?:number};
+export type ExpensePaymentChange=Pick<Payment,'date'|'amount'|'method'>&Partial<Pick<Payment,'id'|'version'>>;
 export const stages=['Planning','Foundation','Plinth','Walls','Roofing','Electrical','Plumbing','Plaster','Flooring','Painting','Finishing','Completed'];
 export type Project={id:string;name:string;description:string;start_date:string|null;completion_date:string|null;stage:string;completed_stages:string[];notes?:string};
 export type Activity={id:string;table_name:string;record_id:string;action:string;created_at:string;before_data:Record<string,unknown>|null;after_data:Record<string,unknown>|null};

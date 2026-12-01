@@ -1,7 +1,7 @@
 import {materialLines,materialPurchases} from '../lib/materials';
 import {MaterialLine} from '../data';
 import {seed,Expense} from '../data';
-import {Snapshot} from '../types';
+import {ExpensePaymentChange,Snapshot} from '../types';
 import {purchaseAmount,roundMoney,sumMoney} from '../lib/accounting';
 const vendors=[...new Set(seed.map(e=>e.vendor))].map((name,i)=>({id:'v'+i,name,business:'',categories:''}));
 const materials=[...new Set(seed.filter(e=>e.material).map(e=>e.material+'|'+e.unit))].map((m,i)=>({id:'m'+i,name:m.split('|')[0],unit:m.split('|')[1],category:m.split('|')[0]}));
@@ -14,9 +14,10 @@ function commit(next:Snapshot,kind:string,id:string,action:string){
  for(const e of next.expenses){e.paid=sumMoney(next.payments.filter(p=>p.expense_id===e.id).map(p=>p.amount));if(e.paid>e.amount)throw new Error('Payment exceeds the invoice amount')}
  next.activity.unshift({id:crypto.randomUUID(),table_name:kind,record_id:id,action,created_at:new Date().toISOString(),before_data:null,after_data:null});store=next;
 }
-export async function saveDemoExpense(input:Omit<Expense,'id'>,existing:Expense|null,key:string){
+export async function saveDemoExpense(input:Omit<Expense,'id'>,existing:Expense|null,key:string,payments:ExpensePaymentChange[]){
  if(!existing&&keys.has(key))return keys.get(key)!;
  const next=readDemo();const id=existing?.id||crypto.randomUUID();let vendor=next.vendors.find(v=>v.name.toLowerCase()===input.vendor.trim().toLowerCase());if(!vendor){vendor={id:crypto.randomUUID(),name:input.vendor.trim(),business:'',categories:''};next.vendors.push(vendor)}
+ if(existing&&next.expenses.find(e=>e.id===id)?.version!==existing.version)throw new Error('This expense changed in another session. Refresh and try again.');
  const items:MaterialLine[]=input.category==='Materials'?(input.items?.length?input.items:materialLines({...input,id})).map(line=>{
  let material=next.materials.find(m=>m.name.toLowerCase()===line.material.toLowerCase()&&m.unit===line.unit);
  if(!material){material={id:crypto.randomUUID(),name:line.material,unit:line.unit,category:line.material};next.materials.push(material)}
@@ -28,6 +29,17 @@ export async function saveDemoExpense(input:Omit<Expense,'id'>,existing:Expense|
 
  next.expenses=existing?next.expenses.map(e=>e.id===id?entry:e):[entry,...next.expenses];
  if(!existing&&input.paid>0)next.payments.unshift({id:crypto.randomUUID(),expense_id:id,date:input.date,amount:input.paid,method:input.method,created_at:new Date().toISOString()});
+ for(const {id:paymentId,version,...change} of payments){
+  if(!paymentId){
+   next.payments.unshift({...change,id:crypto.randomUUID(),expense_id:id,version:1,created_at:new Date().toISOString()});
+   continue;
+  }
+  const index=next.payments.findIndex(p=>p.expense_id===id&&p.id===paymentId);
+  const payment=next.payments[index];
+  if(!payment||payment.version!==version)throw new Error('This payment changed in another session. Refresh before editing.');
+  if(change.amount===0)next.payments.splice(index,1);
+  else next.payments[index]={...payment,...change,version:(payment.version||0)+1};
+ }
  commit(next,'expenses',id,existing?'UPDATE':'INSERT');keys.set(key,id);return id;
 }
 export async function saveDemoRecord(kind:string,p:Record<string,unknown>,key:string){
