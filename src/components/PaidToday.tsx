@@ -1,10 +1,11 @@
 import {useEffect, useState} from 'react';
-import {CalendarCheck, Receipt} from 'lucide-react';
+import {ArrowUpRight,CalendarCheck} from 'lucide-react';
 import {NavLink} from 'react-router-dom';
 import {money} from '../data';
 import {sumMoney} from '../lib/accounting';
 import {displayDate} from '../lib/history-filters';
 import type {PaymentEntry} from '../lib/payment-ledger';
+import PaymentPreview from './PaymentPreview';
 
 type Props = {
  entries: PaymentEntry[];
@@ -39,33 +40,29 @@ export default function PaidToday({entries, arrivals, openPayment, day}: Props) 
  return <section className="card paid-today" data-empty={!count||undefined} aria-labelledby="paid-today-heading">
   <div className="paid-today-header">
    <span className="balance-icon" aria-hidden="true"><CalendarCheck size={19} /></span>
-   <div><h2 id="paid-today-heading">Paid today</h2><p>{count ? `${count} ${count === 1 ? 'payment' : 'payments'} · ${displayDate(day,'d MMM')}` : 'No payments today'}</p></div>
-   <strong className="paid-today-total">{money(total)}</strong>
+   <div><h2 id="paid-today-heading">Paid today</h2><p><time dateTime={day}>{displayDate(day,'d MMM')}</time></p></div>
+   <div className="paid-today-amount">
+    <strong key={total} className="overview-amount paid-today-total">{money(total)}</strong>
+    {count>0&&<small>{count} {count===1?'payment':'payments'}</small>}
+   </div>
   </div>
   <div role="status" className={message && arrivals.length > 1 && count ? 'paid-today-message' : 'sr-only'}>
    {message && count > 0 && <span key={batch}>{message}</span>}
   </div>
-  {count > 0 && <ul className="recent-payment-list paid-today-list">
+  {count > 0 ? <ul className="recent-payment-list paid-today-list">
    {latest.map(entry => {
-    const {payment, expense} = entry;
+    const {payment} = entry;
     const isNew = arriving.has(payment.id);
     const delay = isNew ? revealIndex++ * 45 : 0;
     return <li key={payment.id} data-arriving={isNew || undefined} style={{animationDelay: `${delay}ms`}}>
-     <button type="button" onFocus={()=>setFocused(payment.id)} onBlur={event=>{
+     <PaymentPreview entry={entry} open={openPayment} onFocus={()=>setFocused(payment.id)} onBlur={event=>{
       if(!event.relatedTarget?.closest('[role="dialog"]'))setFocused(undefined);
-     }} onClick={event => {
-      event.currentTarget.focus({preventScroll:true});
-      openPayment(entry);
-     }}>
-      <span className="recent-payment-icon"><Receipt size={16} /></span>
-      <span className="recent-payment-name"><strong>{expense.title}</strong><small>{expense.vendor}</small></span>
-      <span className="recent-payment-value"><strong>{money(payment.amount)}</strong></span>
-     </button>
+     }}/>
     </li>;
    })}
-  </ul>}
+  </ul>:<p className="overview-empty">No payments today</p>}
   {(count > 3 || Boolean(message&&arrivals.length>1&&count)) && <div className="recent-payment-footer">
-   <NavLink to="/expenses?payments=today">View all {count} payments</NavLink>
+   <NavLink to="/expenses?payments=today">View all {count} payments<ArrowUpRight size={15} aria-hidden="true"/></NavLink>
   </div>}
  </section>;
 }

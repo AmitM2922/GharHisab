@@ -13,6 +13,7 @@ async function addInvoice(page: Page, title: string, amount: string, paid: strin
  await form.getByLabel('Agreed total cost').fill(amount);
  await form.getByLabel('Vendor / contractor').fill('Today test supplier');
  await form.getByLabel('Initial amount paid').fill(paid);
+ await form.getByLabel('Funding source').selectOption('Amit Mulmule');
  await form.getByRole('button', {name: 'Save expense'}).click();
  await expect(form).toHaveCount(0);
 }
@@ -40,12 +41,24 @@ test('paid today animates a single payment and one batch, opens every payment, a
  await expect(panel).toContainText('No payments today');
  await expect(total(page)).toHaveText('₹0');
  await expect(panel.locator('li')).toHaveCount(0);
+ // Read arrival styles as they are applied, before the short highlight expires.
+ const arrivalStyles=await panel.evaluateHandle(panel=>{
+  const batches:{name:string;delay:string}[][]=[];
+  new MutationObserver(()=>{
+   const rows=Array.from(panel.querySelectorAll('li[data-arriving]'),row=>{
+    const style=getComputedStyle(row);
+    return {name:style.animationName,delay:style.animationDelay};
+   });
+   if(rows.length)batches.push(rows);
+  }).observe(panel,{subtree:true,childList:true,attributes:true,attributeFilter:['data-arriving']});
+  return batches;
+ });
 
  await addInvoice(page, 'Tile invoice', '500', '500');
  await expect(panel).toContainText('1 payment');
  await expect(total(page)).toHaveText('₹500');
  const tile = panel.getByRole('button', {name: /Tile invoice/});
- await expect(tile.locator('..')).toHaveCSS('animation-name', 'payment-arrival, payment-highlight');
+ await expect.poll(()=>arrivalStyles.evaluate(batches=>batches[0]?.[0]?.name)).toBe('payment-arrival, payment-highlight');
  await expect(announcement(page)).toHaveText('1 new payment · ₹500 paid');
  await tile.click();
  const details = page.getByRole('dialog', {name: 'Transaction details'});
@@ -56,6 +69,7 @@ test('paid today animates a single payment and one batch, opens every payment, a
 
  // This invoice is from an earlier day and is still only partly paid after the new payments.
  const title = 'First floor masonry work';
+ await page.clock.setFixedTime(new Date(fixedTime.getTime()+1000));
  const snapshot=await stagePayments(page, [100, 200, 300, 400].map(amount => ({title, date:'2026-11-20', amount})));
  const expected=snapshot.filter(p=>p.date==='2026-11-20').sort((a,b)=>
   Date.parse(b.created_at!)-Date.parse(a.created_at!)||a.id.localeCompare(b.id));
@@ -64,9 +78,8 @@ test('paid today animates a single payment and one batch, opens every payment, a
  await expect(total(page)).toHaveText('₹1,500');
  await expect(announcement(page)).toHaveText('4 new payments · ₹1,000 paid');
  await expect(panel.locator('li')).toHaveCount(3);
- const newRows=panel.locator('li[data-arriving]');
  await expect(panel.locator('li').nth(0)).toContainText('₹'+expected[0].amount);
- await expect(newRows.nth(1)).toHaveCSS('animation-delay', '0.045s');
+ await expect.poll(()=>arrivalStyles.evaluate(batches=>batches.find(batch=>batch.length===3)?.[1]?.delay)).toBe('0.045s');
  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(360);
 
  await panel.getByRole('link', {name: 'View all 5 payments'}).click();
@@ -87,7 +100,7 @@ test('paid today animates a single payment and one batch, opens every payment, a
  await expect.poll(async () => {
   const box = await details.boundingBox();
   return box && {y:box.y,right:Math.round(box.x+box.width)};
- }).toEqual({y:0,right:1440});
+ }).toEqual({y:12,right:1428});
  await page.keyboard.press('Escape');
  await expect(latest).toBeFocused();
 
@@ -117,8 +130,10 @@ test('reduced motion announces a save once and leaves edits, deletions and faile
  await expect(total(page)).toHaveText('₹250');
  await expect(announcement(page)).toBeEmpty();
  await details.getByRole('button', {name: 'Correct payment'}).click();
- page.once('dialog', dialog => dialog.accept());
  await correction.getByRole('button', {name: 'Delete payment'}).click();
+ const deletion=correction.getByRole('group',{name:'Delete this payment?'});
+ await expect(deletion.getByRole('button',{name:'Cancel',exact:true})).toBeFocused();
+ await deletion.getByRole('button',{name:'Confirm deletion'}).click();
  await expect(correction).toHaveCount(0);
  await expect(panel).toContainText('No payments today');
 
@@ -131,8 +146,8 @@ test('reduced motion announces a save once and leaves edits, deletions and faile
  await expect(editor.getByRole('alert')).toHaveText('Payment exceeds the invoice amount');
  await expect(total(page)).toHaveText('₹0');
  await expect(announcement(page)).toBeEmpty();
- page.once('dialog', dialog => dialog.accept());
  await editor.getByRole('button', {name: 'Close payment form'}).click();
+ await editor.getByRole('button', {name:'Discard changes'}).click();
  await details.getByRole('button', {name: 'Close transaction details'}).click();
  await page.getByRole('button', {name: 'Refresh records'}).click();
  await expect(total(page)).toHaveText('₹0');

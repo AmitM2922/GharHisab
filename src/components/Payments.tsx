@@ -40,7 +40,7 @@ export default function Payments({expense,payments,selectedId,showImages,onSaved
      ? showImages&&<PaymentImages proofs={payment.proofs} date={payment.date}/>
      : w.admin&&<button type="button" className="payment-attach-link" onClick={()=>setEditing(payment)}><ImagePlus size={13}/>Attach payment images</button>}
    </div>
-  </div>):<p className="muted">No payments recorded yet.</p>}
+  </div>):<div className="ledger-payment-empty"><CreditCard size={18} aria-hidden="true"/><p>No payments recorded yet.</p></div>}
   {editing!==undefined&&w.admin&&<PaymentEditor expense={expense} record={editing} onSaved={onSaved} close={()=>setEditing(undefined)}/>}
  </section>;
 }

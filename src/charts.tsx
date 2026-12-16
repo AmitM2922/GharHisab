@@ -1,16 +1,85 @@
+import {useId} from 'react';
 import {useReducedMotion} from 'framer-motion';
-import {sumMoney} from './lib/accounting';
-import {AreaChart,Area,BarChart,Bar,XAxis,YAxis,Tooltip,ResponsiveContainer,CartesianGrid,PieChart,Pie,Cell} from 'recharts';
-import {NavLink} from 'react-router-dom';
-import {ArrowUpRight,ChartNoAxesCombined} from 'lucide-react';
+import {AreaChart,Area,BarChart,Bar,XAxis,YAxis,Tooltip,ResponsiveContainer,CartesianGrid} from 'recharts';
+import {ChartNoAxesCombined,Wallet} from 'lucide-react';
 import {format} from 'date-fns';
-import {Expense,money} from './data';
-const palette=['var(--forest)','var(--accent-mid)','var(--accent-pale)'];
-export default function Charts({expenses,trend=false,basis='paid'}:{expenses:Expense[];trend?:boolean;basis?:'paid'|'incurred'}){
- const reduced=useReducedMotion();const value=(e:Expense)=>basis==='paid'?e.paid:e.amount;const total=sumMoney(expenses.map(value));const categories=['Materials','Contractor costs','Other'].map(name=>({name,value:sumMoney(expenses.filter(e=>e.category===name).map(value))}));
- const monthKeys=[...new Set(expenses.map(e=>e.date.slice(0,7)))].sort();
- const months=monthKeys.map(key=>({name:format(new Date(key+'-01T12:00:00'),'MMM yy'),...Object.fromEntries(categories.map(c=>[c.name,sumMoney(expenses.filter(e=>e.date.startsWith(key)&&e.category===c.name).map(value))]))}));
- const dates=[...new Set(expenses.map(e=>e.date))].sort();let cumulative=0;const daily=dates.map(date=>{cumulative=sumMoney([cumulative,...expenses.filter(e=>e.date===date).map(value)]);return {date:format(new Date(date+'T12:00:00'),'d MMM yy'),amount:cumulative}});
+import {money,type Expense} from './data';
+import {sumMoney} from './lib/accounting';
+import './pages/workspaces.css';
 
- return <div className="analytics-grid"><section className="card chart-card"><div className="section-heading"><div><h3>{trend?'Cumulative invoice costs':'Where the money goes'}</h3><p>{trend?'Cumulative amounts against selected invoices':'Monthly amounts against selected invoices'}</p></div><span className="subtle-tag">{expenses.length} records</span></div><div className="chart-legend">{categories.map((c,i)=><span key={c.name}><i style={{background:palette[i]}}/>{c.name}</span>)}</div><div className="chart">{!expenses.length?<div className="empty">No expenses recorded in this period.</div>:<ResponsiveContainer width="100%" height="100%">{trend?<AreaChart data={daily} margin={{left:-10,right:15,top:10}}><defs><linearGradient id="invoice-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--forest)" stopOpacity={.2}/><stop offset="100%" stopColor="var(--forest)" stopOpacity={0}/></linearGradient></defs><CartesianGrid strokeDasharray="3 4" vertical={false} stroke="var(--line)"/><XAxis dataKey="date" tick={{fontSize:11}} axisLine={false} tickLine={false}/><YAxis width={75} tickFormatter={money} tick={{fontSize:11}} axisLine={false} tickLine={false}/><Tooltip formatter={(v:number)=>money(v)}/><Area isAnimationActive={!reduced} animationDuration={200} animationEasing="ease-out" dataKey="amount" name={basis==='paid'?'Amount paid':'Invoice value'} stroke="var(--forest)" fill="url(#invoice-fill)" strokeWidth={3}/></AreaChart>:<BarChart data={months} barSize={32} margin={{left:-10,right:10,top:10,bottom:0}}><CartesianGrid strokeDasharray="3 4" vertical={false} stroke="var(--line)"/><XAxis dataKey="name" axisLine={false} tickLine={false} tick={{fill:'var(--muted)',fontSize:12}} dy={8}/><YAxis width={75} axisLine={false} tickLine={false} tick={{fill:'var(--muted)',fontSize:11}} tickFormatter={money}/><Tooltip formatter={(v:number)=>money(v)} contentStyle={{borderRadius:12,border:'1px solid var(--line)'}} cursor={{fill:'var(--canvas)'}}/>{categories.map((c,i)=><Bar isAnimationActive={!reduced} animationDuration={200} animationEasing="ease-out" key={c.name} dataKey={c.name} stackId="a" fill={palette[i]} radius={i===2?[5,5,0,0]:0}/>)}</BarChart>}</ResponsiveContainer>}</div><div className="chart-foot"><span><span className="blue-dot"/>{basis==='paid'?'Paid amounts only · grouped by invoice date':'Invoice values including pending dues'}</span><NavLink to="/reports">Explore reports <ArrowUpRight size={14}/></NavLink></div></section><section className="card category-card"><div className="section-heading"><div><h3>{basis==='paid'?'Expense breakdown':'Invoice breakdown'}</h3><p>{basis==='paid'?'Paid amounts only · pending dues excluded':'Full invoice values including pending dues'}</p></div><ChartNoAxesCombined size={18}/></div><div className="donut"><ResponsiveContainer width="100%" height="100%"><PieChart><Pie isAnimationActive={!reduced} animationDuration={200} animationEasing="ease-out" data={categories} dataKey="value" innerRadius={71} outerRadius={94} paddingAngle={4} stroke="none">{palette.map(c=><Cell key={c} fill={c}/>)}</Pie><Tooltip formatter={(v:number)=>money(v)}/></PieChart></ResponsiveContainer><div className="donut-center"><small>{basis==='paid'?'Total expenses':'Total invoice value'}</small><strong>{money(total)}</strong><span>across 3 categories</span></div></div><div className="category-list">{categories.map((c,i)=><div key={c.name}><span><i style={{background:palette[i]}}/>{c.name}</span><strong>{money(c.value)}</strong><small>{total?(c.value/total*100).toFixed(1):0}%</small></div>)}</div></section></div>
+const categories=[
+ {name:'Materials',color:'var(--chart-materials)'},
+ {name:'Contractor costs',color:'var(--chart-contractors)'},
+ {name:'Other',color:'var(--chart-other)'},
+];
+const compactCurrency=new Intl.NumberFormat('en-IN',{style:'currency',currency:'INR',notation:'compact',maximumFractionDigits:1});
+const axisTick={fill:'var(--muted)',fontSize:11};
+
+export default function Charts({expenses,trend=false,basis='paid'}:{expenses:Expense[];trend?:boolean;basis?:'paid'|'incurred'}){
+ const reduced=useReducedMotion();
+ const gradientId=useId();
+ const value=(expense:Expense)=>basis==='paid'?expense.paid:expense.amount;
+ const amountLabel=basis==='paid'?'Amount paid':'Invoice value';
+ const heading=trend?(basis==='paid'?'Cumulative payments':'Cumulative invoice costs'):'Monthly spending';
+ const amounts=categories.map(category=>({...category,value:sumMoney(expenses.filter(expense=>expense.category===category.name).map(value))}));
+ const total=sumMoney(expenses.map(value));
+ const periods=new Map<string,Expense[]>();
+ for(const expense of expenses){
+  const date=trend?expense.date:expense.date.slice(0,7);
+  const period=periods.get(date)??[];
+  period.push(expense);
+  periods.set(date,period);
+ }
+ let cumulative=0;
+ const series=[...periods].sort(([a],[b])=>a.localeCompare(b)).map(([date,period])=>{
+  if(trend){
+   cumulative=sumMoney([cumulative,...period.map(value)]);
+   return {label:format(new Date(date+'T12:00:00'),'d MMM yy'),amount:cumulative};
+  }
+  return {label:format(new Date(date+'-01T12:00:00'),'MMM yy'),...Object.fromEntries(categories.map(category=>[category.name,sumMoney(period.filter(expense=>expense.category===category.name).map(value))]))};
+ });
+ const chartAxes=<>
+  <CartesianGrid strokeDasharray="3 4" vertical={false} stroke="var(--line)"/>
+  <XAxis dataKey="label" axisLine={false} tickLine={false} tick={axisTick} minTickGap={26} dy={8}/>
+  <YAxis width={53} axisLine={false} tickLine={false} tick={axisTick} tickFormatter={(amount:number)=>compactCurrency.format(amount)}/>
+  <Tooltip formatter={(amount)=>money(Number(amount))} contentStyle={{borderRadius:10,border:'1px solid var(--line)',background:'var(--surface)',color:'var(--ink)'}}/>
+ </>;
+
+ return <div className="report-visuals">
+  <section className="card report-trend" aria-labelledby="report-trend-heading">
+   <div className="report-visual-head">
+    <span className="workspace-record-icon"><ChartNoAxesCombined size={21} aria-hidden="true"/></span>
+    <div className="workspace-heading"><h2 id="report-trend-heading">{heading}</h2><p>{basis==='paid'?'Recorded payments by invoice date':'Invoice values including pending dues'}</p></div>
+   </div>
+   {expenses.length>0?<div className="report-trend-plot">
+    <ResponsiveContainer width="100%" height="100%" minWidth={0}>
+     {trend?<AreaChart data={series} margin={{left:0,right:15,top:12,bottom:8}} accessibilityLayer>
+      <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--forest)" stopOpacity={.24}/><stop offset="100%" stopColor="var(--forest)" stopOpacity={.04}/></linearGradient></defs>
+      {chartAxes}
+      <Area dataKey="amount" name={amountLabel} stroke="var(--forest)" strokeWidth={2.5} fill={'url(#'+gradientId+')'} isAnimationActive={!reduced} animationDuration={360} type="monotone" dot={series.length===1} activeDot={{r:5}}/>
+     </AreaChart>:<BarChart data={series} maxBarSize={42} margin={{left:0,right:15,top:12,bottom:8}} accessibilityLayer>
+      {chartAxes}
+      {categories.map(category=><Bar key={category.name} dataKey={category.name} stackId="category" fill={category.color} isAnimationActive={!reduced} animationDuration={360}/>)}
+     </BarChart>}
+    </ResponsiveContainer>
+   </div>:<div className="workspace-empty"><ChartNoAxesCombined size={24} aria-hidden="true"/><h3>No expenses in this period</h3><p>Select another date range to see invoice activity.</p></div>}
+  </section>
+
+  <section className="card report-breakdown" aria-labelledby="report-breakdown-heading">
+   <div className="report-visual-head">
+    <span className="workspace-record-icon"><Wallet size={20} aria-hidden="true"/></span>
+    <div className="workspace-heading"><h2 id="report-breakdown-heading">{basis==='paid'?'Expense breakdown':'Invoice breakdown'}</h2><p>{basis==='paid'?'Paid amounts by category':'Incurred amounts by category'}</p></div>
+   </div>
+   <div className="report-breakdown-total"><span>{basis==='paid'?'Total paid':'Total invoice value'}</span><strong>{money(total)}</strong></div>
+   <ul className="report-share-list">
+    {amounts.map(category=>{
+     const share=total?category.value/total*100:0;
+     return <li key={category.name}>
+      <div><strong>{category.name}</strong><span>{money(category.value)}</span></div>
+      <div><span className="report-share-track" aria-hidden="true"><span style={{width:share+'%',backgroundColor:category.color}}/></span><small>{Math.round(share)}%</small></div>
+     </li>;
+    })}
+   </ul>
+  </section>
+ </div>;
 }

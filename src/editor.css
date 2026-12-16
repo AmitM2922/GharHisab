@@ -1,0 +1,372 @@
+.overlay:is(.editor-overlay,.detail-overlay) {
+  z-index: 100;
+  background: rgb(var(--overlay-rgb) / .46);
+  backdrop-filter: blur(3px);
+}
+:is(.editor-dialog,.ledger-detail) {
+  --editor-error-border: color-mix(in srgb,var(--line) 86%,var(--error));
+  --editor-warning-border: color-mix(in srgb,var(--line) 88%,var(--ochre));
+  --editor-on-dark: var(--on-hero);
+  --editor-soft-on-dark: var(--on-hero-muted);
+}
+.overlay.editor-overlay {
+  display: flex; align-items: center; justify-content: center;
+  padding: clamp(12px, 3vw, 32px);
+}
+.overlay.editor-overlay-sheet { justify-content: flex-end; padding: 12px }
+.overlay .drawer.editor-dialog {
+  --editor-gutter: clamp(17px, 3vw, 28px);
+  display: flex; flex-direction: column; width: min(100%, 530px); height: auto;
+  max-height: 100%; padding: 0; overflow: hidden; color: var(--ink); background: var(--surface);
+  border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 28px 78px rgb(var(--overlay-rgb) / .22);
+}
+.overlay .drawer.editor-sheet { width: min(100%, 655px); height: 100% }
+.overlay .drawer.payment-editor { width: min(100%, 580px) }
+.overlay .drawer.auth-editor { width: min(100%, 455px) }
+.editor-dialog .editor-header {
+  display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center;
+  gap: 14px; position: static; flex: none; padding: 17px var(--editor-gutter);
+  background: linear-gradient(115deg,var(--hero),var(--hero-end)); color: var(--editor-on-dark); border: 0;
+}
+.editor-heading-icon {
+  display: grid; place-items: center; width: 44px; height: 44px; flex: none;
+  color: var(--editor-soft-on-dark); background: #ffffff12; border: 1px solid #ffffff24; border-radius: 11px;
+}
+.editor-dialog .editor-heading-text h2 {
+  color: var(--editor-on-dark); font-size: clamp(1.19rem, 3.5vw, 1.58rem); letter-spacing: -.035em;
+  line-height: 1.1; margin: 0; overflow-wrap: anywhere;
+}
+.editor-dialog .editor-heading-text p {
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap; margin: 4px 0 0;
+  color: var(--editor-soft-on-dark); font-size: .84rem; line-height: 1.3;
+}
+.editor-dialog .editor-close {
+  color: var(--editor-on-dark); border: 1px solid #ffffff33; background: #ffffff0c; width: 44px; height: 44px;
+}
+.editor-dialog .editor-close:hover { background: #ffffff27 }
+.editor-dialog .editor-close:focus-visible { outline-color: var(--editor-soft-on-dark) }
+.drawer.editor-dialog form {
+  display: flex; flex-direction: column; flex: 0 1 auto; min-height: 0; overflow: hidden;
+}
+.drawer.editor-sheet form { flex: 1 }
+.drawer.editor-dialog .form-body {
+  min-height: 0; overflow: auto; overscroll-behavior: contain;
+  padding: 21px var(--editor-gutter); background: var(--surface);
+}
+.drawer.editor-sheet .form-body { background: var(--canvas) }
+.editor-dialog .form-body > fieldset { min-width: 0 }
+.editor-sections { display: grid; gap: 15px }
+.editor-section {
+  min-width: 0; background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+  padding: clamp(13px, 2.5vw, 19px); scroll-margin: 12px;
+}
+.editor-section-title {
+  display: flex; align-items: center; gap: 9px; margin: 0 0 16px; padding: 0 0 12px;
+  border-bottom: 1px solid var(--line); color: var(--ink); font-size: 1rem; font-weight: 700; letter-spacing: -.018em;
+}
+.editor-section-title svg { flex: none; color: var(--forest) }
+.editor-dialog .form-body label {
+  min-width: 0; color: var(--ink); font-size: .88rem; line-height: 1.35; font-weight: 620;
+  margin: 0 0 14px; gap: 7px;
+}
+.editor-dialog .form-body :is(input:not([type='checkbox'],[type='file']),select,textarea) {
+  color: var(--ink); background: var(--surface); border: 1px solid var(--line); font-size: 1rem;
+  padding: 10px 11px; min-height: 44px; border-radius: 8px;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.editor-dialog .form-body input::placeholder { color: var(--muted); opacity: .86 }
+.editor-dialog .form-body :is(input,select,textarea):hover { border-color: var(--accent-mid) }
+.editor-dialog .form-body :is(input,select,textarea):focus-visible {
+  border-color: var(--forest); outline: 2px solid var(--forest); outline-offset: 2px;
+}
+.editor-dialog .form-body :is(input,select,textarea)[aria-invalid=true] { border-color: var(--error) }
+.editor-dialog .form-body textarea { min-height: 72px; line-height: 1.5 }
+.editor-dialog .form-body :is(.field-label,.editor-stage-field legend) { color: var(--ink); font-weight: 640; font-size: .88rem }
+.editor-dialog .form-body :is(small,.editor-help,.muted) { color: var(--muted); font-size: .84rem; line-height: 1.5 }
+.editor-dialog .form-body .error { color: var(--error); font-weight: 650 }
+.editor-dialog .form-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0 13px }
+.editor-dialog .form-body :is(.editor-section,.editor-record-fields) > label:last-child,
+.editor-dialog .form-body .editor-section > .form-grid:last-child > label { margin-bottom: 0 }
+.editor-dialog .form-body .checkbox-label {
+  align-items: center; gap: 9px; min-height: 42px; cursor: pointer; line-height: 1.4;
+}
+.editor-dialog .form-body .checkbox-label input { accent-color: var(--forest); margin: 0; flex: none }
+.editor-dialog .form-body .editor-check-card {
+  padding: 10px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--canvas);
+}
+.editor-dialog .form-body .editor-check-card small { display: block; margin-top: 2px; font-weight: 400 }
+.editor-dialog .form-body .editor-stage-field { margin: 0 0 14px }
+.editor-dialog .form-body .stage-options { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 6px; margin-top: 8px; padding: 8px; background: var(--canvas); border: 1px solid var(--line); border-radius: 8px }
+.editor-dialog .form-body .stage-options .checkbox-label { margin: 0; padding: 5px 7px; border-radius: 6px; font-weight: 560 }
+.editor-dialog .form-body .stage-options .checkbox-label:hover { background: var(--leaf) }
+.editor-dialog .form-body .editor-help { margin: 0 0 16px }
+.editor-dialog .editor-password { position: relative; gap: 0 }
+.editor-dialog .form-body .editor-password input { padding-right: 47px }
+.editor-dialog .editor-password .icon-btn {
+  position: absolute; right: 0; top: 0; height: 44px; width: 44px; background: transparent;
+  border: 0; color: var(--muted);
+}
+.editor-dialog .editor-password .icon-btn:hover { color: var(--forest) }
+.editor-dialog .calculated, .editor-dialog .payment-editor-summary {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  color: var(--ink); background: var(--leaf); border: 1px solid var(--line); border-radius: 9px;
+  padding: 13px; min-width: 0; font-size: .9rem; margin: 0 0 14px;
+}
+.editor-dialog .calculated:last-child { margin-bottom: 0 }
+.editor-dialog .calculated strong, .editor-dialog .payment-editor-summary strong {
+  color: var(--forest-dark); font-variant-numeric: tabular-nums; font-size: clamp(1.15rem,3.6vw,1.6rem);
+  letter-spacing: -.04em; overflow-wrap: anywhere;
+}
+.editor-dialog .payment-editor-summary > svg { flex: none; color: var(--forest) }
+.editor-dialog .payment-editor-summary > span { font-size: .83rem; color: var(--muted); padding: 0; width: auto }
+.editor-dialog .expense-payment-fields { margin: 0 }
+.editor-dialog .expense-payment-entry {
+  border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; margin: 0 0 12px;
+  background: var(--canvas);
+}
+.editor-dialog .expense-payment-entry legend { color: var(--muted); margin: 0; padding: 0 5px; font-size: .83rem }
+.editor-dialog .expense-payment-entry > label:last-child { margin-bottom: 0 }
+.editor-dialog .expense-payment-entry .muted { margin: 0 0 8px }
+.drawer.editor-dialog .form-footer, .drawer.ledger-detail .transaction-footer {
+  display: grid; grid-template-columns: minmax(0,1fr); flex: none; gap: 10px;
+  padding: 13px var(--editor-gutter); position: relative; border-color: var(--line); background: var(--surface);
+  box-shadow: 0 -10px 22px -21px rgb(var(--overlay-rgb) / .35); padding-bottom: max(13px,env(safe-area-inset-bottom));
+}
+.drawer.ledger-detail .transaction-footer { position: sticky; bottom: 0; z-index: 3 }
+.editor-footer-actions, .editor-confirmation-actions { display: flex; justify-content: space-between; gap: 8px; flex-wrap: wrap }
+.editor-footer-actions .primary { margin-left: auto }
+:is(.editor-dialog,.ledger-detail) .btn { min-height: 44px; font-size: .9rem }
+:is(.editor-dialog,.ledger-detail) .editor-danger {
+  color: var(--error); background: transparent; border-color: transparent;
+}
+:is(.editor-dialog,.ledger-detail) .editor-danger:hover { background: var(--error-surface); border-color: var(--editor-error-border) }
+.editor-message, .editor-confirmation {
+  display: flex; align-items: flex-start; gap: 9px; padding: 10px 12px; border-radius: 8px;
+  border: 1px solid var(--editor-error-border); background: var(--error-surface);
+  color: var(--error); font-size: .87rem; line-height: 1.4;
+}
+.editor-message svg, .editor-confirmation svg { flex: none; margin-top: 1px }
+.editor-message p, .editor-confirmation p { margin: 0 }
+.editor-message.editor-warning { color: var(--ochre); border-color: var(--editor-warning-border); background: var(--sand) }
+.editor-confirmation { display: grid; gap: 10px }
+.editor-confirmation-copy { display: flex; align-items: flex-start; gap: 9px }
+.editor-confirmation-copy strong { display: block; margin-bottom: 3px }
+.editor-confirmation-actions { justify-content: flex-end }
+:is(.editor-dialog,.ledger-detail) .editor-destructive { color: var(--editor-on-dark); background: var(--error); border-color: var(--error) }
+:is(.editor-dialog,.ledger-detail) .editor-destructive:hover {
+  color: var(--editor-on-dark); background: color-mix(in srgb,var(--error) 82%,var(--ink));
+  border-color: color-mix(in srgb,var(--error) 82%,var(--ink));
+}
+
+.editor-dialog :is(.proof-upload,.payment-images-upload) { margin: 0; padding-top: 14px; border-color: var(--line) }
+.editor-dialog .upload-heading { align-items: center; flex-wrap: wrap; gap: 6px 12px; margin: 0 0 10px }
+.editor-dialog .upload-heading strong { color: var(--ink); font-size: .9rem; font-weight: 660 }
+.editor-dialog .upload-heading :is(strong > span,p,.private-tag), .ledger-detail .private-tag { color: var(--muted); font-size: .79rem }
+.editor-dialog .private-tag, .ledger-detail .private-tag { color: var(--ink); border-color: var(--line); background: var(--canvas) }
+.editor-dialog :is(.upload-dropzone,.payment-images-add) {
+  min-width: 0; min-height: 82px; margin: 0; background: var(--canvas); border: 1px dashed var(--accent-mid);
+  color: var(--forest-dark); font-size: .9rem; border-radius: 10px; gap: 10px; padding: 14px 11px;
+}
+.editor-dialog :is(.upload-dropzone,.payment-images-add):hover { border-color: var(--forest); background: var(--leaf) }
+.editor-dialog :is(.upload-dropzone,.payment-images-add)[data-dragging] { border-color: var(--forest); background: var(--leaf) }
+.editor-dialog .upload-dropzone strong { color: var(--forest-dark); font-size: .92rem }
+.editor-dialog .upload-dropzone > span, .editor-dialog .proof-privacy { color: var(--muted); font-size: .8rem }
+.editor-dialog .payment-upload-list { margin-bottom: 9px }
+.editor-dialog :is(.uploaded-proof,.payment-upload-item) {
+  background: var(--surface); border-color: var(--line); padding: 8px; gap: 8px;
+}
+.editor-dialog :is(.uploaded-proof,.payment-upload-item) strong { color: var(--ink); font-weight: 650; font-size: .87rem }
+.editor-dialog :is(.uploaded-proof,.payment-upload-item) :is(img,.payment-image-placeholder) {
+  width: 48px; height: 52px; color: var(--muted); background: var(--canvas); border-color: var(--line);
+}
+.editor-dialog .payment-image-share { min-height: 36px; margin: 2px 0; font-size: .79rem; font-weight: 540 }
+.editor-dialog :is(.uploaded-proof,.payment-upload-item) :is(.icon-btn,div > button) { min-height: 44px; color: var(--forest-dark); font-size: .83rem; padding: 0 }
+.editor-dialog :is(.uploaded-proof,.payment-upload-item) .icon-btn { min-width: 44px; color: var(--error) }
+.editor-dialog .material-line-editor { margin: 0 0 14px }
+.editor-dialog .material-select-trigger {
+  min-height: 44px; background: var(--surface); border-color: var(--line); color: var(--ink);
+}
+.editor-dialog .material-select-trigger[aria-expanded=true], .editor-dialog .material-select-trigger:hover {
+  border-color: var(--forest); background: var(--leaf);
+}
+.editor-dialog .material-select-trigger > span { font-size: .92rem }
+.editor-dialog :is(.material-picker-hint,.amount-only-hint,.rounding-hint) { color: var(--muted); font-size: .82rem }
+.editor-dialog :is(.manual-material-option,.manual-material-link) { color: var(--forest-dark); min-height: 44px; font-size: .86rem }
+.editor-dialog :is(.material-options-panel,.manual-material-entry,.material-line-card) {
+  background: var(--surface); border-color: var(--line); min-width: 0;
+}
+.editor-dialog .material-options-panel { position: static; box-shadow: none }
+.editor-dialog .material-options-panel :is(.material-search,.manual-material-option) { border-color: var(--line); background: var(--surface) }
+.editor-dialog .material-options-panel .material-search { color: var(--muted) }
+.editor-dialog .material-options-panel .material-search input { border: 0; padding-inline: 4px }
+.editor-dialog .material-options-list label { margin: 0; min-height: 42px; font-size: .9rem; font-weight: 550 }
+.editor-dialog .material-options-list label:hover { background: var(--leaf) }
+.editor-dialog .material-search-empty { margin: 0; padding: 9px 5px }
+.editor-dialog .material-options-list input { accent-color: var(--forest) }
+.editor-dialog .material-line-card { background: var(--canvas); padding: 12px }
+.editor-dialog .material-line-heading { padding-bottom: 6px; margin: 0 0 10px; border-bottom: 1px solid var(--line) }
+.editor-dialog .material-line-heading > span { color: var(--ink); font-size: .93rem }
+.editor-dialog .material-line-heading .icon-btn { width: 44px; height: 39px; color: var(--muted) }
+.editor-dialog .material-line-heading .icon-btn:hover { color: var(--error); background: var(--error-surface) }
+.editor-dialog .material-line-card > label:not(.checkbox-label) { margin: 0 0 10px }
+.editor-dialog .material-line-total strong { color: var(--forest-dark); font-size: 1.27rem }
+.editor-dialog .material-line-card .material-rounding { margin: 0; color: var(--muted); font-size: .82rem }
+
+.overlay.detail-overlay { padding: 12px }
+.overlay .drawer.ledger-detail {
+  --editor-gutter: clamp(16px,3vw,28px);
+  width: min(100%, 695px); height: 100%; max-height: 100%; background: var(--canvas); color: var(--ink);
+  border: 1px solid var(--line); border-radius: 16px; box-shadow: 0 28px 78px rgb(var(--overlay-rgb) / .22);
+  overflow-y: auto; overscroll-behavior: contain; padding-bottom: 0;
+}
+.ledger-detail .transaction-header {
+  flex: none; position: sticky; z-index: 4; top: 0; height: 70px; padding: 10px var(--editor-gutter);
+  background: linear-gradient(115deg,var(--hero),var(--hero-end)); border-color: transparent; color: var(--editor-on-dark);
+}
+.ledger-detail .expense-drawer-heading > span { width: 40px; height: 40px; color: var(--editor-soft-on-dark); border-color: #ffffff24; background: #ffffff12 }
+.ledger-detail .expense-drawer-heading strong { color: var(--editor-on-dark); font-size: 1rem; font-weight: 660 }
+.ledger-detail .expense-drawer-heading small { color: var(--editor-soft-on-dark); font-size: .75rem }
+.ledger-detail .transaction-header > .icon-btn { color: var(--editor-on-dark); background: #ffffff0c; border-color: #ffffff33; width: 44px; height: 44px }
+.ledger-detail .transaction-header > .icon-btn:hover { background: #ffffff27 }
+.ledger-detail .transaction-header > .icon-btn:focus-visible { outline-color: var(--editor-soft-on-dark) }
+.ledger-detail .expense-section-nav {
+  flex: none; top: 70px; z-index: 3; padding: 8px var(--editor-gutter); gap: 3px;
+  grid-template-columns: repeat(3,minmax(0,1fr)); background: var(--surface); border-color: var(--line);
+}
+.ledger-detail .expense-section-nav button { min-height: 44px; font-weight: 640; font-size: .88rem; color: var(--muted); background: transparent; }
+.ledger-detail .expense-section-nav button:hover { background: var(--canvas) }
+.ledger-detail .expense-section-nav button.active { color: var(--forest-dark); border-color: var(--line); background: var(--leaf) }
+.ledger-detail .expense-section-nav button svg { flex: none }
+.ledger-detail .expense-detail-anchor { scroll-margin-top: 142px }
+.ledger-detail .transaction-body { padding: 19px var(--editor-gutter); min-width: 0 }
+.transaction-heading-block {
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; margin: 0 0 16px;
+}
+.ledger-detail .transaction-heading-block .transaction-title { margin: 0; min-width: 0; gap: 11px }
+.ledger-detail .transaction-title > div { min-width: 0 }
+.ledger-detail .transaction-title h2 {
+  color: var(--ink); font-size: clamp(1.2rem,4vw,1.64rem); line-height: 1.18; margin: 2px 0 0;
+}
+.ledger-detail .transaction-category { color: var(--muted); font-weight: 600; font-size: .82rem }
+.ledger-detail .transaction-category-icon { background: var(--leaf); border-color: var(--line); color: var(--forest-dark) }
+.ledger-detail .transaction-heading-block .transaction-id { flex: none; margin: 2px 0 0 }
+.ledger-detail .transaction-heading-block .transaction-id .badge {
+  font-size: .75rem; letter-spacing: 0; padding: 5px 7px; border: 1px solid var(--line);
+  background: var(--surface); color: var(--ink);
+}
+.ledger-detail .transaction-heading-block .transaction-id .badge.paid { background: var(--success-surface); border-color: var(--line); color: var(--success) }
+.ledger-detail .transaction-heading-block .transaction-id .badge.partially-paid { background: var(--sand); border-color: var(--editor-warning-border); color: var(--ochre) }
+.ledger-detail .transaction-heading-block .transaction-id .badge.unpaid { background: var(--error-surface); border-color: var(--editor-error-border); color: var(--error) }
+.transaction-summary-grid { display: grid; grid-template-columns: minmax(0,.94fr) minmax(0,1.06fr); gap: 10px }
+.ledger-detail .transaction-summary-grid > :is(.transaction-amount,.payment-breakdown) {
+  padding: 14px; min-width: 0; border-radius: 12px; border: 1px solid var(--line); margin: 0;
+}
+.ledger-detail .transaction-summary-grid .transaction-amount {
+  color: var(--editor-on-dark); border-color: transparent;
+  background: linear-gradient(122deg,var(--hero),var(--hero-end));
+  display: flex; flex-direction: column; justify-content: center;
+}
+.ledger-detail .transaction-amount .amount-heading { color: var(--editor-soft-on-dark); font-size: .83rem; letter-spacing: 0; font-weight: 600 }
+.ledger-detail .transaction-amount > h3 {
+  color: var(--editor-on-dark); letter-spacing: -.055em; font-size: clamp(1.75rem,5vw,2.6rem); margin: 5px 0 11px;
+  line-height: 1.06; overflow-wrap: anywhere;
+}
+.ledger-detail .transaction-amount .amount-meta {
+  color: var(--editor-on-dark); border-top-color: #ffffff2b; flex-direction: column; align-items: start;
+  gap: 4px; font-size: .82rem; padding-top: 8px;
+}
+.ledger-detail .amount-meta > span:last-child { max-width: 100%; text-align: left; justify-content: start }
+.ledger-detail .transaction-summary-grid .payment-breakdown { background: var(--surface) }
+.ledger-detail .detail-section-title h3 { color: var(--ink); font-size: 1.01rem; line-height: 1.3 }
+.ledger-detail .transaction-summary-grid .detail-section-title { flex-wrap: wrap; gap: 4px 8px }
+.ledger-detail .detail-section-title > span:not(.private-tag) { color: var(--success); font-size: .78rem; font-weight: 640 }
+.ledger-detail .transaction-summary-grid .pending-progress-label { color: var(--ochre)!important }
+.ledger-detail .payment-duo { margin: 6px 0 11px; gap: 9px }
+.ledger-detail .payment-duo > div {
+  min-width: 0; padding: 8px 0 0; background: transparent; border: 0;
+}
+.ledger-detail .payment-duo > div:last-child, .ledger-detail .payment-duo .balance-cleared:last-child { background: transparent; border: 0 }
+.ledger-detail .payment-duo small { font-size: .78rem; color: var(--muted); margin: 0 0 3px }
+.ledger-detail .payment-duo strong { font-size: clamp(1.05rem,3.4vw,1.45rem); font-weight: 680; color: var(--success); overflow-wrap: anywhere }
+.ledger-detail .payment-duo > div:last-child strong { color: var(--ochre) }
+.ledger-detail .payment-duo .balance-cleared:last-child strong { color: var(--muted) }
+.ledger-detail .payment-duo :is(.paid-icon,.due-icon) { display: none }
+.ledger-detail .payment-progress { background: var(--line); height: 6px }
+.ledger-detail .payment-progress > i { background: var(--success) }
+.ledger-detail .transaction-section {
+  padding: 14px; margin: 12px 0 0; border: 1px solid var(--line); background: var(--surface); border-radius: 12px;
+}
+.ledger-detail .transaction-section.proof-section { border: 1px solid var(--line) }
+.ledger-detail .expense-info-grid { color: var(--ink); gap: 9px 14px; margin-top: 10px }
+.ledger-detail .expense-info-grid > div { padding: 5px 0; min-width: 0; }
+.ledger-detail .expense-info-grid dt { color: var(--muted); font-size: .81rem; margin-bottom: 4px; line-height: 1.3 }
+.ledger-detail .expense-info-grid dt svg { color: var(--forest); flex: none }
+.ledger-detail .expense-info-grid dd { color: var(--ink); font-size: .88rem; line-height: 1.4 }
+.ledger-detail .expense-info-grid .method-pill { color: var(--ink); background: var(--canvas); border-color: var(--line); font-size: .8rem }
+.ledger-detail .expense-info-grid :is(.expense-full-reference,.expense-created) { border-color: var(--line) }
+.ledger-detail .expense-full-reference .icon-btn { color: var(--forest-dark); background: var(--surface); border-color: var(--line); width: 44px; height: 44px }
+.ledger-detail .expense-full-reference > small { color: var(--success) }
+.ledger-detail .inline-edit { color: var(--forest-dark); font-size: .85rem; min-height: 42px }
+.ledger-detail .inline-edit:hover { text-decoration: underline }
+.ledger-detail :is(.invoice-material-breakdown,.expense-note,.payment-proof-group,.receipt-card,.proof-image) {
+  background: var(--canvas); border-color: var(--line);
+}
+.ledger-detail :is(.invoice-material-total,.invoice-material-row) { border-color: var(--line) }
+.ledger-detail :is(.invoice-material-breakdown h4,.invoice-material-row strong,.invoice-material-row b,.invoice-material-total strong,.expense-note h3) { color: var(--ink); font-size: .91rem }
+.ledger-detail :is(.invoice-material-row small,.invoice-material-total,.expense-note p,.expense-note>div,.expense-note>div>span) { color: var(--muted); font-size: .83rem }
+.ledger-detail .invoice-material-breakdown h4 > span { color: var(--muted); border-color: var(--line); background: var(--surface) }
+.ledger-detail .expense-note.private { border-color: var(--editor-warning-border); background: var(--sand) }
+.ledger-detail .expense-note.private > div { color: var(--ochre) }
+.ledger-detail .payment-timeline .detail-section-title { flex-wrap: wrap }
+.ledger-detail :is(.payment-history-hint,.payment-private-notes,.payment-image-label,.payment-proof-group p) { color: var(--muted); font-size: .84rem }
+.ledger-detail .payment-history-row { padding: 10px 0; margin: 0; border: 0; border-bottom: 1px solid var(--line) }
+.ledger-detail .payment-history-row[data-selected] { background: var(--leaf); padding: 10px; border: 1px solid var(--line); border-radius: 8px; margin-top: 8px }
+.ledger-detail .payment-history-row:last-child { border-bottom: 0 }
+.ledger-detail .payment-row-symbol { color: var(--forest-dark); background: var(--leaf); width: 33px; height: 33px; margin-top: 2px; border-radius: 8px }
+.ledger-detail .payment-row-heading strong { font-size: 1.05rem; color: var(--ink); overflow-wrap: anywhere }
+.ledger-detail .payment-row-heading .icon-btn { width: 44px; height: 44px; color: var(--forest-dark); border-color: var(--line) }
+.ledger-detail .payment-attach-link { color: var(--forest-dark); font-size: .84rem; min-height: 44px; padding: 0 }
+.ledger-detail .payment-attach-link:hover { text-decoration: underline }
+.ledger-detail :is(.payment-image-thumb,.payment-image-expanded) { color: var(--muted); border-color: var(--line); background: var(--canvas) }
+.ledger-detail .payment-image-thumb:hover { border-color: var(--forest); background: var(--leaf) }
+.ledger-detail .payment-image-thumbnails > div > span, .ledger-detail .payment-image-expanded strong { color: var(--ink); font-size: .82rem }
+.ledger-detail .payment-image-expanded .icon-btn { color: var(--forest-dark); width: 44px; height: 44px; border-color: var(--line) }
+.ledger-detail .proof-empty { color: var(--forest); background: var(--canvas); border-color: var(--line); padding: 18px 12px; margin: 10px 0 0; }
+.ledger-detail .proof-empty strong { color: var(--ink); font-size: .95rem }
+.ledger-detail .proof-empty .btn { color: var(--forest-dark); border-color: var(--line); margin-top: 9px }
+.ledger-detail :is(.proof-file strong,.proof-expand,.proof-file .icon-btn) { color: var(--forest-dark); font-size: .84rem }
+.ledger-detail .proof-file > span { background: var(--leaf); color: var(--forest-dark); flex: none; }
+.ledger-detail .proof-image > img { border-radius: 4px }
+.ledger-detail .ledger-payment-empty { display: flex; align-items: center; gap: 9px; padding: 12px; margin-top: 10px; background: var(--canvas); color: var(--muted); border-radius: 8px; font-size: .87rem }
+.ledger-detail .ledger-payment-empty svg { flex: none; color: var(--forest-dark) }
+
+@media (max-width: 800px) {
+  .overlay.editor-overlay-sheet, .overlay.detail-overlay { padding: 0 }
+  .overlay.detail-overlay { align-items: flex-end }
+  .overlay .drawer.ledger-detail { height: min(96dvh,100%); border-radius: 14px 14px 0 0 }
+  .overlay .drawer.editor-sheet { border-radius: 0 }
+}
+@media (max-width: 560px) {
+  .overlay.editor-overlay { align-items: flex-end; padding: 0 }
+  .overlay .drawer.editor-dialog { border-radius: 14px 14px 0 0; max-height: min(96dvh,100%) }
+  .overlay .drawer.editor-sheet { max-height: 100%; border-radius: 0 }
+  .editor-dialog .editor-header { gap: 8px; padding-block: 12px }
+  .editor-heading-icon { width: 38px; height: 38px }
+  .editor-heading-icon > svg { width: 20px; height: 20px }
+  .drawer.editor-dialog .form-body { padding-block: 13px }
+  .editor-sections { gap: 10px }
+  .transaction-summary-grid { grid-template-columns: minmax(0,1fr); gap: 8px }
+  .ledger-detail .transaction-amount .amount-meta { flex-direction: row; flex-wrap: wrap; gap: 5px 13px }
+  .ledger-detail .expense-section-nav button { font-size: .78rem; gap: 4px; padding-inline: 3px }
+  .ledger-detail .expense-section-nav .expense-section-count { font-size: .68rem; min-width: 15px }
+}
+@media (max-width: 360px) {
+  .editor-dialog .form-grid { gap: 0 7px }
+  .editor-dialog .form-body :is(input:not([type='checkbox'],[type='file']),select,textarea) { padding-inline: 7px }
+  .editor-dialog .editor-confirmation-actions { justify-content: stretch }
+  .editor-dialog .editor-confirmation-actions .btn { flex: 1 }
+  .ledger-detail .expense-section-nav button svg { display: none }
+}
+@media (prefers-reduced-motion: reduce) {
+  .editor-dialog .form-body :is(input,select,textarea) { transition: none }
+}

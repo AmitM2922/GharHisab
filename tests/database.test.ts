@@ -196,16 +196,25 @@ test('PostgreSQL migration: permissions, public privacy, accounting, idempotency
  assert.deepEqual(await visiblePaths(),[]);
  await db.exec('reset role');
  await db.exec(await readFile('supabase/migrations/202612010001_expense_payment_edits.sql','utf8'));
+ await db.exec(await readFile('supabase/migrations/202612090001_expense_funding_sources.sql','utf8'));
  const saveExpenseWithPayments=async(p:any,changes:any[])=>(await db.query<{result:{id:string;removed_receipts:string[]}}>(
   'select public.save_expense_with_payments($1::jsonb,$2::uuid,$3::jsonb) result',
   [JSON.stringify(p),randomUUID(),JSON.stringify(changes)],
  )).rows[0].result;
  await role(admin);
  s=await snapshot();
+ assert.equal(s.expenseFundingSources,true);
+ const fundingKey=randomUUID();
+ const funded={...expense,title:'Invoice with assigned funding',funding_source:'Amit Mulmule',paid:0};
+ const fundedId=await save(funded,fundingKey);
+ assert.equal(await save({...funded,funding_source:'Sumit Mulmule'},fundingKey),fundedId);
+ assert.equal((await snapshot()).expenses.find((e:any)=>e.id===fundedId).funding_source,'Amit Mulmule');
+ await assert.rejects(save({...funded,funding_source:'Unknown source'}),/check constraint/);
+ await remove('expenses',fundedId);
  first=s.payments.find((p:any)=>p.id===first.id);
  second=s.payments.find((p:any)=>p.id===secondId);
  publicImageInvoice=s.expenses.find((e:any)=>e.id===imageExpense);
- const revisedInvoice={...imageInvoice,id:imageExpense,version:publicImageInvoice.version,rate:460};
+ const revisedInvoice={...imageInvoice,id:imageExpense,version:publicImageInvoice.version,rate:460,funding_source:'Loan'};
  const firstChange={id:first.id,version:first.version,amount:25000,date:'2026-11-03',method:'Cash'};
  const newPayment={amount:1000,date:'2026-11-30',method:'UPI'};
  for(const viewer of [undefined,other]){
@@ -219,12 +228,14 @@ test('PostgreSQL migration: permissions, public privacy, accounting, idempotency
  s=await snapshot();
  assert.equal(s.expenses.find((e:any)=>e.id===imageExpense).version,publicImageInvoice.version);
  assert.equal(s.expenses.find((e:any)=>e.id===imageExpense).amount,50000);
+ assert.equal(s.expenses.find((e:any)=>e.id===imageExpense).funding_source,undefined);
  assert.equal(s.payments.find((p:any)=>p.id===first.id).amount,30000);
  assert.deepEqual(await saveExpenseWithPayments(revisedInvoice,[firstChange,newPayment]),{id:imageExpense,removed_receipts:[]});
  s=await snapshot();
  const revised=s.expenses.find((e:any)=>e.id===imageExpense);
  assert.equal(revised.amount,46000);
  assert.equal(revised.paid,46000);
+ assert.equal(revised.funding_source,'Loan');
  assert.equal(s.payments.filter((p:any)=>p.expense_id===imageExpense).length,3);
  const revisedFirst=s.payments.find((p:any)=>p.id===first.id);
  assert.equal(revisedFirst.amount,25000);
@@ -232,11 +243,73 @@ test('PostgreSQL migration: permissions, public privacy, accounting, idempotency
  assert.equal(revisedFirst.method,firstChange.method);
  for(const field of ['proofs','reference','notes','created_at'])assert.deepEqual(revisedFirst[field],first[field]);
  assert.deepEqual(s.payments.find((p:any)=>p.id===secondId),second);
- const removed=await saveExpenseWithPayments({...revisedInvoice,version:revised.version},[{id:second.id,version:second.version,amount:0}]);
+ const removed=await saveExpenseWithPayments({...revisedInvoice,funding_source:undefined,version:revised.version},[{id:second.id,version:second.version,amount:0}]);
  assert.deepEqual(removed,{id:imageExpense,removed_receipts:[paths[4]]});
  s=await snapshot();
  assert(!s.payments.some((p:any)=>p.id===secondId));
  assert.equal(s.expenses.find((e:any)=>e.id===imageExpense).paid,26000);
+ assert.equal(s.expenses.find((e:any)=>e.id===imageExpense).funding_source,'Loan');
+ for(const viewer of [undefined,other]){
+  await role(viewer);
+  assert.equal((await snapshot()).expenses.find((e:any)=>e.id===imageExpense).funding_source,undefined);
+  await assert.rejects(db.exec('select private.app_snapshot_before_expense_funding()'),/permission denied/);
+ }
+ await role(admin);
  await remove('expenses',imageExpense);await db.exec('reset role');assert.equal((await db.query<{n:number}>('select count(*)::int n from public.payment_receipts')).rows[0].n,0);
+
+ const extraReceipts=['page-2.png','page-3.png'].map(name=>({path:admin+'/receipt-'+name,name,type:'image/png'}));
+ for(const image of extraReceipts)await db.query("insert into storage.objects(bucket_id,name) values('receipts',$1)",[image.path]);
+ await role(admin);
+ const legacyReceiptInvoice=await save(receiptExpense);
+ await db.exec('reset role');
+ await db.exec(await readFile('supabase/migrations/202612140001_expense_receipt_images.sql','utf8'));
+ const saveReceipts=async(p:any,changes:any[]=[],key=randomUUID())=>(await db.query<{result:{id:string;removed_receipts:string[]}}>(
+  'select public.save_expense_with_receipts($1::jsonb,$2::uuid,$3::jsonb) result',
+  [JSON.stringify(p),key,JSON.stringify(changes)],
+ )).rows[0].result;
+ const receiptInvoice=async()=>(await snapshot()).expenses.find((e:any)=>e.id===legacyReceiptInvoice);
+ await role(admin);
+ assert.equal((await snapshot()).expenseReceiptImages,true);
+ assert.deepEqual((await receiptInvoice()).proofs.map((image:any)=>image.path),[receiptPath]);
+ const receiptEdit={...receiptExpense,id:legacyReceiptInvoice,version:1,proofs:[receiptExpense.proof,...extraReceipts]};
+ await assert.rejects(saveReceipts({...receiptEdit,proofs:Array(6).fill(receiptExpense.proof)}),/At most 5/);
+ await assert.rejects(saveReceipts({...receiptEdit,proofs:[extraReceipts[0],extraReceipts[0]]}),/duplicate/);
+ await assert.rejects(saveReceipts(receiptEdit,[{amount:99999,date:'2026-11-27',method:'UPI'}]),/exceeds/);
+ assert.equal((await receiptInvoice()).proofs.length,1);
+ assert.deepEqual(await saveReceipts(receiptEdit,[{amount:100,date:'2026-11-27',method:'UPI'}]),{id:legacyReceiptInvoice,removed_receipts:[]});
+ assert.equal((await receiptInvoice()).paid,100);
+ const allReceiptPaths=[receiptPath,...extraReceipts.map(image=>image.path)];
+ assert.deepEqual((await receiptInvoice()).proofs.map((image:any)=>image.path),allReceiptPaths);
+ await assert.rejects(savePayment({expense_id:legacyReceiptInvoice,amount:1,date:'2026-11-27',method:'Cash',proofs:[extraReceipts[0]]}),/already attached/);
+
+ for(const viewer of [undefined,other]){
+  await role(viewer);
+  assert.equal((await receiptInvoice()).proof.path,receiptPath);
+  assert.deepEqual((await receiptInvoice()).proofs.map((image:any)=>image.path),allReceiptPaths);
+  assert.deepEqual(await visiblePaths(),[...allReceiptPaths].sort());
+  await assert.rejects(saveReceipts({...receiptEdit,version:2}),/permission denied|administrator/);
+  await assert.rejects(db.query('select * from public.additional_expense_receipts'),/permission denied/);
+ }
+ await role(admin);
+ await save({...receiptExpense,id:legacyReceiptInvoice,version:2,is_public:false});
+ assert.equal((await receiptInvoice()).proofs.length,3,'Older clients preserve additional receipts');
+ await role();
+ assert.equal(await receiptInvoice(),undefined);
+ assert.deepEqual(await visiblePaths(),[]);
+
+ await role(admin);
+ const promote={...receiptEdit,version:3,is_public:false,proofs:extraReceipts};
+ assert.deepEqual(await saveReceipts(promote),{id:legacyReceiptInvoice,removed_receipts:[receiptPath]});
+ assert.equal((await receiptInvoice()).proof.path,extraReceipts[0].path);
+ assert.deepEqual((await receiptInvoice()).proofs.map((image:any)=>image.path),extraReceipts.map(image=>image.path));
+ await assert.rejects(saveReceipts(promote),/changed in another session/);
+ await remove('expenses',legacyReceiptInvoice);
+ const receiptKey=randomUUID();
+ const created=await saveReceipts({...receiptExpense,proofs:extraReceipts},[],receiptKey);
+ assert.deepEqual(await saveReceipts({...receiptExpense,proofs:[]},[],receiptKey),created);
+ assert.equal((await snapshot()).expenses.find((e:any)=>e.id===created.id).proofs.length,2);
+ await remove('expenses',created.id);
+ await db.exec('reset role');
+ assert.equal((await db.query<{n:number}>('select count(*)::int n from public.additional_expense_receipts')).rows[0].n,0);
  }finally{await db.close()}
 });

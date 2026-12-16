@@ -1,0 +1,250 @@
+:root {
+  --canvas: #f3f5f8;
+  --surface: #ffffff;
+  --ink: #263247;
+  --muted: #59657a;
+  --line: #dce2eb;
+  --forest: #496189;
+  --forest-dark: #384d70;
+  --leaf: #e9eef7;
+  --accent-mid: #a5b3cd;
+  --accent-pale: #dce5f4;
+  --arrival-highlight: #e2eaf7;
+  --ochre: #765c45;
+  --sand: #f4eee8;
+  --hero: #2e3b54;
+  --hero-end: #485a77;
+  --on-hero: #f4f7fc;
+  --on-hero-muted: #dce5f2;
+  --overlay-rgb: 38 50 71;
+  --rail: #edf0f5;
+  --success: #3e6559;
+  --success-surface: #e8f0ed;
+  --error: #804f60;
+  --error-surface: #f6edf1;
+  --chart-materials: #637a9f;
+  --chart-contractors: #8b82a2;
+  --chart-other: #73939d;
+  --chart-neutral: #748195;
+  --radius: 14px;
+  --heading-font: "Segoe UI Variable Display", "Segoe UI", Inter, system-ui, sans-serif;
+  --heading-weight: 690;
+  --shadow: 0 1px 2px rgb(var(--overlay-rgb) / .04), 0 12px 32px -26px rgb(var(--overlay-rgb) / .24);
+  --rail-width: 234px;
+  --page-gutter: clamp(22px, 3vw, 40px);
+  --settle: cubic-bezier(.2,.7,.25,1);
+  font-size: 15px;
+  background: var(--canvas);
+  color: var(--ink);
+}
+body { color: var(--ink); background: var(--canvas); font-family: var(--heading-font) }
+:focus-visible { outline: 2px solid var(--forest); outline-offset: 3px }
+button, input, select, textarea { font: inherit }
+.workspace-shell :is(input,textarea)::placeholder { color: var(--muted); opacity: 1 }
+.btn, .icon-btn {
+  min-height: 42px; border-radius: 8px; font-size: .88rem; font-weight: 650;
+  transition: color 170ms var(--settle), background-color 170ms var(--settle), border-color 170ms var(--settle), box-shadow 170ms var(--settle);
+}
+.btn { padding-inline: 13px }
+.btn.primary { background: var(--forest); border-color: var(--forest); color: var(--surface); box-shadow: 0 2px 4px rgb(var(--overlay-rgb) / .12) }
+.btn.primary:hover { background: var(--forest-dark); border-color: var(--forest-dark) }
+.btn:not(.primary), .icon-btn { color: var(--ink); border-color: var(--line); background: var(--surface) }
+.btn:not(.primary):is(:hover,:focus-visible), .icon-btn:is(:hover,:focus-visible) { background: var(--leaf); border-color: var(--accent-mid) }
+.btn:disabled, .icon-btn:disabled { opacity: .56 }
+.btn > svg, .icon-btn > svg { flex: none }
+.card { min-width: 0; border-radius: var(--radius) }
+.badge.paid, .expense-table .badge.completed { background: var(--success-surface); color: var(--success); border-color: var(--accent-pale) }
+.badge.partially-paid { background: var(--sand); color: var(--ochre) }
+.badge.unpaid { background: var(--error-surface); color: var(--error) }
+.green-text { color: var(--success) }
+
+.workspace-shell { min-height: 100vh; background: var(--canvas) }
+.workspace-shell > main { margin-left: var(--rail-width); width: calc(100% - var(--rail-width)); min-height: 100vh }
+.workspace-shell .content { max-width: 1510px; padding: 29px var(--page-gutter) 0 }
+.workspace-shell .sidebar {
+  width: var(--rail-width); border-right: 1px solid var(--line); padding: 25px 13px 16px; gap: 0;
+  background: linear-gradient(155deg, var(--surface) 18%, var(--rail)); color: var(--ink);
+  scrollbar-color: var(--accent-mid) transparent; scrollbar-width: thin;
+}
+.rail-top { display: flex; align-items: center; justify-content: space-between; gap: 5px }
+.workspace-shell .sidebar .brand { gap: 10px; padding: 0 8px; font-size: 1.34rem; letter-spacing: -.052em }
+.workspace-shell .sidebar .brand-icon {
+  width: 38px; height: 38px; border-radius: 9px; background: var(--forest); color: var(--surface);
+}
+.workspace-shell .sidebar .brand .brand-name { color: var(--ink) }
+.workspace-shell .rail-project {
+  display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 8px;
+  margin: 27px 3px 21px; padding: 8px; border-radius: 9px; border: 1px solid var(--line);
+  background: color-mix(in srgb, var(--surface) 63%, var(--rail)); transition: background-color 170ms var(--settle), border-color 170ms var(--settle);
+}
+.workspace-shell .rail-project:hover { background: var(--surface); border-color: var(--accent-mid) }
+.workspace-shell .rail-project .project-icon { width: 31px; height: 31px; border-radius: 7px; background: var(--leaf); color: var(--forest-dark) }
+.workspace-shell .rail-project strong {
+  font-size: .86rem; color: var(--ink); max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.workspace-shell .rail-project small { display: block; margin-top: 2px; color: var(--muted); font-size: .76rem; overflow-wrap: anywhere }
+.workspace-shell .rail-project > svg { color: var(--forest) }
+.rail-close { display: none }
+.workspace-shell .rail-links { display: grid; gap: 17px }
+.rail-group { display: grid; gap: 3px }
+.rail-group-label { padding: 0 10px 4px; color: var(--muted); font-size: .73rem; font-weight: 660; letter-spacing: .055em }
+.workspace-shell .rail-links a {
+  min-height: 43px; gap: 9px; padding: 7px 8px; border-radius: 7px;
+  border: 1px solid transparent; color: var(--ink); font-size: .88rem; line-height: 1.22;
+}
+.workspace-shell .rail-links a svg { color: var(--muted) }
+.workspace-shell .rail-links a:hover { background: var(--surface) }
+.workspace-shell .rail-links a.active {
+  background: var(--leaf); border: 1px solid var(--accent-pale); box-shadow: inset 3px 0 var(--forest);
+  color: var(--forest-dark); font-weight: 680;
+}
+.workspace-shell .rail-links a.active svg { color: var(--forest-dark) }
+.workspace-shell .sidebar-bottom { margin-top: auto; padding: 20px 5px 0 }
+.rail-access {
+  display: flex; align-items: center; gap: 7px; border-top: 1px solid var(--line);
+  padding: 14px 3px 3px; color: var(--muted); font-size: .77rem; line-height: 1.35;
+}
+.rail-access > svg { flex: none; color: var(--forest) }
+.workspace-shell .app-topbar {
+  height: 62px; gap: 12px; padding-inline: var(--page-gutter);
+  color: var(--ink); background: var(--surface); border-color: var(--line);
+}
+.workspace-shell .app-topbar :is(.breadcrumb,.topbar-meta) { min-width: 0 }
+.workspace-shell .app-topbar .breadcrumb { color: var(--muted); gap: 7px; align-items: center; font-size: .87rem }
+.workspace-shell .app-topbar .desktop-crumb { overflow: hidden; text-overflow: ellipsis; white-space: nowrap }
+.workspace-shell .app-topbar .desktop-crumb:is(svg) { flex: none }
+.workspace-shell .app-topbar .live-bar {
+  min-height: 29px; border: 1px solid var(--accent-pale); background: var(--success-surface); color: var(--success);
+  border-radius: 7px; gap: 6px; padding: 3px 8px; font-size: .77rem; white-space: nowrap;
+}
+.live-dot { flex: none; width: 7px; height: 7px; border-radius: 50%; background: var(--success) }
+.workspace-shell .demo-bar {
+  padding-inline: var(--page-gutter); min-height: 32px; height: auto; gap: 8px;
+  background: var(--leaf); color: var(--forest-dark); font-size: .76rem;
+}
+.workspace-shell .demo-bar button { min-height: 32px }
+.workspace-shell .page-heading {
+  display: flex; align-items: end; flex-direction: row; justify-content: space-between;
+  min-height: 80px; gap: 14px; margin: 0 0 21px; padding: 0 0 15px; border-bottom: 1px solid var(--line);
+}
+.workspace-shell .page-heading h1 {
+  color: var(--ink); font-weight: 680; font-size: clamp(2rem, 3.8vw, 3.5rem); letter-spacing: -.063em; line-height: 1.03;
+}
+.workspace-shell .project-label { margin: 7px 0 0; color: var(--muted); font-size: .92rem; line-height: 1.4; font-weight: 500 }
+.workspace-shell .heading-actions { justify-content: flex-end; gap: 8px; width: auto }
+.workspace-shell .heading-actions .refresh { margin: 0; min-width: 44px; min-height: 44px }
+.workspace-shell .heading-actions .select-wrap { min-height: 44px; background: var(--surface); padding-inline: 9px; border-radius: 8px }
+.workspace-shell .heading-actions .select-wrap select { color: var(--ink); background: transparent; font-size: .88rem }
+.workspace-shell .site-footer {
+  align-items: center; justify-content: space-between; color: var(--muted);
+  font-size: .8rem; gap: 12px; border-color: var(--line); margin-top: 26px;
+}
+.workspace-shell .site-footer a { color: var(--forest-dark) }
+
+.workspace-loading-page { max-width: 1150px; padding: 52px var(--page-gutter); margin-inline: auto }
+.workspace-loading-page > h1 { margin: 0 0 12px; font-size: clamp(1.8rem, 4vw, 3rem); letter-spacing: -.05em }
+.workspace-loading { display: grid; gap: 13px; margin: 6px 0 20px }
+.workspace-loading-label { display: flex; align-items: center; gap: 7px; font-weight: 610; color: var(--muted); font-size: .9rem }
+.workspace-loading-label svg { animation: workspace-spin 1.15s linear infinite }
+@keyframes workspace-spin { to { transform: rotate(360deg) } }
+.workspace-loading-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 11px }
+.workspace-loading-panels { display: grid; grid-template-columns: minmax(0,1.3fr) minmax(0,1fr); gap: 11px }
+.workspace-loading .skeleton {
+  min-height: 128px; border: 1px solid var(--line); border-radius: var(--radius);
+  background: linear-gradient(100deg, var(--rail) 24%, var(--surface) 49%, var(--rail) 76%); background-size: 220% 100%;
+}
+.workspace-loading-panels .skeleton { min-height: 235px }
+.workspace-state, .workspace-access {
+  display: grid; justify-items: start; gap: 12px; margin: 32px auto;
+  padding: clamp(19px, 4vw, 36px); color: var(--ink);
+  border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface);
+}
+.workspace-state { width: min(calc(100% - 32px), 560px); max-width: 100%; margin-top: 12vh; box-shadow: var(--shadow) }
+.workspace-state-icon, .workspace-access > svg {
+  display: grid; place-items: center; width: 48px; height: 48px; border-radius: 10px;
+  color: var(--forest-dark); background: var(--leaf);
+}
+.workspace-access > svg { padding: 12px }
+.workspace-state h1, .workspace-access h2 { margin: 0; font-size: clamp(1.4rem, 3.2vw, 2rem); letter-spacing: -.037em }
+.workspace-state p, .workspace-access p { margin: 0; color: var(--muted); font-size: .94rem; line-height: 1.6; overflow-wrap: anywhere }
+
+.report-finances {
+  display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 14px;
+  padding: 15px; margin-bottom: 15px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); box-shadow: var(--shadow);
+}
+.report-finances-metrics { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); flex: 1 1 420px; min-width: 0 }
+.report-finances-metrics > div { padding: 8px 12px; border-left: 1px solid var(--line); min-width: 0 }
+.report-finances-metrics > div:first-child { border: 0 }
+.report-finances-metrics svg { display: block; color: var(--forest) }
+.report-finances-metrics small { display: block; margin-top: 6px; font-size: .82rem; color: var(--muted) }
+.report-finances-metrics strong { display: block; margin-top: 5px; font-size: clamp(1.15rem,2.8vw,1.75rem); letter-spacing: -.05em; overflow-wrap: anywhere; font-variant-numeric: tabular-nums }
+.report-finances-actions { display: flex; flex-wrap: wrap; gap: 7px }
+
+.workspace-toast {
+  display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 9px;
+  width: max-content; max-width: min(92vw, 480px); padding: 8px 9px; border: 1px solid var(--line);
+  border-radius: 11px; background: var(--surface); color: var(--ink); box-shadow: 0 8px 24px rgb(var(--overlay-rgb) / .13);
+  font-size: .88rem; line-height: 1.4; z-index: 200;
+}
+.workspace-toast .toast-symbol { display: grid; place-items: center; width: 32px; height: 32px; border-radius: 7px; background: var(--success-surface) }
+.workspace-toast .toast-symbol svg { color: var(--success) }
+.workspace-toast[data-tone="error"] .toast-symbol { background: var(--error-surface) }
+.workspace-toast[data-tone="error"] .toast-symbol svg { color: var(--error) }
+.workspace-toast > button { display: grid; place-items: center; width: 37px; height: 37px; padding: 0; margin: 0; background: var(--canvas) }
+.workspace-toast > button:hover { background: var(--leaf) }
+.workspace-toast > button svg { color: var(--muted) }
+
+@media (max-width: 1120px) {
+  :root { --rail-width: 205px; --page-gutter: 22px }
+}
+@media (max-width: 800px) {
+  :root { --rail-width: min(284px, 89vw); --page-gutter: 16px }
+  .workspace-shell > main { margin: 0; width: 100% }
+  .workspace-shell .app-topbar { height: 57px; gap: 6px }
+  .workspace-shell .app-topbar .breadcrumb { gap: 6px }
+  .workspace-shell .app-topbar .mobile-menu { min-height: 42px; width: 40px }
+  .workspace-shell .app-topbar .topbar-meta { gap: 7px }
+  .workspace-shell .app-topbar .live-bar { padding-inline: 6px }
+  .workspace-shell .sidebar { z-index: 63; padding-bottom: calc(18px + env(safe-area-inset-bottom)); box-shadow: 9px 0 35px rgb(var(--overlay-rgb) / .19) }
+  .workspace-shell .sidebar .brand { padding-inline: 4px }
+  .rail-close {
+    display: grid; place-items: center; flex: none; width: 43px; height: 43px; border-radius: 7px;
+    color: var(--ink); border: 1px solid var(--line); background: var(--surface);
+  }
+  .workspace-shell .nav-shade { z-index: 62; background: rgb(var(--overlay-rgb) / .38) }
+  .workspace-shell .sidebar .project-switch { margin-block: 19px 15px }
+  .workspace-shell .rail-links { gap: 12px }
+  .workspace-shell .content { padding-top: 19px }
+  .workspace-shell .page-heading { min-height: 70px; align-items: center }
+  .workspace-shell .mobile-bottom-nav {
+    inset: auto 0 0; min-height: 66px; padding: 5px 7px calc(6px + env(safe-area-inset-bottom));
+    border-width: 1px 0 0; border-radius: 0; background: color-mix(in srgb, var(--surface), transparent 4%);
+  }
+  .workspace-shell .mobile-bottom-nav > :is(a,button) { min-height: 47px; border-radius: 8px; color: var(--muted); font-size: .72rem; gap: 4px }
+  .workspace-shell .mobile-bottom-nav > :is(a.active,button.mobile-add) { color: var(--forest-dark) }
+  .workspace-shell .mobile-bottom-nav > a.active { background: var(--leaf) }
+  .workspace-shell .mobile-add > svg { width: 31px; height: 31px; margin-top: -5px }
+}
+@media (max-width: 530px) {
+  .workspace-shell .content { padding-top: 16px }
+  .workspace-shell .page-heading { flex-wrap: wrap; gap: 11px 8px; margin-bottom: 14px; padding-bottom: 11px }
+  .workspace-shell .site-footer { align-items: flex-start; padding-bottom: 15px; margin-top: 18px }
+  .report-finances { padding: 8px; gap: 5px }
+  .report-finances-metrics > div { padding: 8px 6px }
+  .report-finances-metrics small { font-size: .76rem }
+  .report-finances-actions { padding: 4px; }
+  .workspace-loading-metrics { grid-template-columns: repeat(2,minmax(0,1fr)) }
+  .workspace-loading-metrics > :first-child { grid-column: 1 / -1 }
+  .workspace-loading-panels { grid-template-columns: minmax(0,1fr) }
+  .workspace-loading-panels .skeleton { min-height: 155px }
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important }
+  .workspace-loading-label svg, .workspace-loading .skeleton { animation: none }
+  :is(.btn,.icon-btn,.rail-project,.workspace-shell .sidebar) { transition: none }
+}
+@media print {
+  .workspace-shell > main { margin: 0; width: 100% }
+  .workspace-shell .content { padding: 0 }
+  .report-finances-actions, .workspace-toast, .workspace-shell .mobile-bottom-nav, .workspace-shell .nav-shade { display: none !important }
+}

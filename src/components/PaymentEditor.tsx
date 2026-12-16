@@ -1,13 +1,12 @@
 import {useRef,useState} from 'react';
 import type {FormEvent} from 'react';
-import {Check,X,Trash2,CreditCard} from 'lucide-react';
-import {motion,useReducedMotion} from 'framer-motion';
-import ModalPortal from './ModalPortal';
+import {Check,Trash2,CreditCard,LoaderCircle} from 'lucide-react';
+import EditorDialog from './EditorDialog';
+import {DialogConfirmation,FormMessage} from './FormMessage';
 import PaymentImagesUpload from './PaymentImagesUpload';
 import {Expense,PaymentProof,money} from '../data';
 import {Payment} from '../types';
 import {useWorkspace} from '../app/Workspace';
-import {useDialog} from '../useDialog';
 import {roundMoney,sumMoney,today} from '../lib/accounting';
 import {hasMatchingPayment,paymentsForExpenses,paymentSignature} from '../lib/payment-ledger';
 import {paymentMethods} from '../lib/history-filters';
@@ -15,7 +14,6 @@ import {paymentMethods} from '../lib/history-filters';
 export default function PaymentEditor({expense,record,close,onSaved}:{expense:Expense;record:Payment|null;close:()=>void;onSaved:()=>void}){
  const w=useWorkspace();
  const canShare=w.data?.publicPaymentReceipts===true;
- const reduced=useReducedMotion();
  const request=useRef(crypto.randomUUID());
  const dirty=useRef(false);
  const submitting=useRef(false);
@@ -30,16 +28,21 @@ export default function PaymentEditor({expense,record,close,onSaved}:{expense:Ex
  const [uploading,setUploading]=useState(false);
  const [error,setError]=useState('');
  const [duplicate,setDuplicate]=useState('');
+ const [confirmAction,setConfirmAction]=useState<'discard'|'delete'>();
  const numericAmount=Number(amount);
  const signature=Number.isFinite(numericAmount)&&numericAmount>0?paymentSignature(date,expense.vendor,numericAmount):'';
  const confirmDuplicate=Boolean(duplicate&&duplicate===signature);
- const exit=()=>{if(!submitting.current&&!uploading&&(!dirty.current||confirm('Discard unsaved payment changes?')))close()};
- useDialog(true,exit);
+ function exit(){
+  if(submitting.current||uploading)return;
+  if(confirmAction)setConfirmAction(undefined);
+  else if(dirty.current)setConfirmAction('discard');
+  else close();
+ }
  const change=(setter:(value:string)=>void,value:string)=>{dirty.current=true;setter(value)};
 
  async function save(event:FormEvent<HTMLFormElement>){
   event.preventDefault();
-  if(submitting.current||uploading)return;
+  if(submitting.current||uploading||confirmAction)return;
   setError('');
   if(!date||!signature||roundMoney(numericAmount)>available){
    setError(`Enter a valid payment up to ${money(available)} and its actual date.`);
@@ -69,30 +72,24 @@ export default function PaymentEditor({expense,record,close,onSaved}:{expense:Ex
  }
 
  async function remove(){
-  if(!record||submitting.current||!confirm('Delete this payment and its linked images?'))return;
+  if(!record||submitting.current||uploading)return;
   submitting.current=true;
   setBusy(true);
   setError('');
   try{await w.remove('payments',record.id);close()}
-  catch(error){setError(error instanceof Error?error.message:'Could not delete payment')}
+  catch(error){setError(error instanceof Error?error.message:'Could not delete payment');setConfirmAction(undefined)}
   finally{submitting.current=false;setBusy(false)}
  }
 
- return <ModalPortal>
-  <motion.div className="overlay" initial={reduced?false:{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={exit}>
-   <motion.section className="drawer payment-editor" role="dialog" aria-modal="true" aria-label={record?'Correct payment':'Record payment'}
-    initial={reduced?false:{x:60}} animate={{x:0}} exit={reduced?{x:0}:{x:60}} transition={{duration:reduced?0:.22}} onClick={event=>event.stopPropagation()}>
-    <div className="drawer-header">
-     <div><h2>{record?'Correct payment':'Record payment'}</h2><p>{expense.title}</p></div>
-     <button type="button" className="icon-btn" disabled={busy||uploading} aria-label="Close payment form" onClick={exit}><X/></button>
-    </div>
-    <form onSubmit={save}>
+ return <EditorDialog title={record?'Correct payment':'Record payment'} context={expense.title} icon={CreditCard}
+  closeLabel="Close payment form" busy={busy||uploading} onClose={exit} variant="payment-editor">
+    <form onSubmit={save} aria-busy={busy||undefined}>
      <div className="form-body">
-      <div className="payment-editor-summary"><CreditCard size={20}/>
+      <div className="payment-editor-summary"><CreditCard size={20} aria-hidden="true"/>
        <div><small>{record?'Available amount including this payment':'Remaining invoice balance'}</small><strong>{money(available)}</strong></div>
        <span>Invoice {money(expense.amount)}</span>
       </div>
-      <fieldset disabled={busy||uploading}>
+      <fieldset disabled={busy||uploading||Boolean(confirmAction)}>
        <div className="form-grid">
         <label>Payment date<input required type="date" value={date} onChange={event=>change(setDate,event.target.value)}/></label>
         <label>Amount paid (₹)<input required type="number" inputMode="decimal" min="0.01" max={available} step="0.01" value={amount}
@@ -107,16 +104,25 @@ export default function PaymentEditor({expense,record,close,onSaved}:{expense:Ex
        <PaymentImagesUpload proofs={proofs} change={images=>{dirty.current=true;setProofs(images)}} onBusy={setUploading}
         canShare={canShare} shareNewImages={canShare&&!record&&expense.is_public!==false}/>
       </fieldset>
-      {confirmDuplicate&&<p className="duplicate-payment" role="alert">Possible duplicate payment. The ledger already has a payment with this date, payee, and amount.</p>}
-      {error&&<p className="form-error" role="alert">{error}</p>}
      </div>
      <div className="form-footer">
-      {record?<button type="button" className="btn danger" disabled={busy||uploading} onClick={remove}><Trash2 size={15}/>Delete payment</button>:
-       <button type="button" className="btn" disabled={busy||uploading} onClick={exit}>Cancel</button>}
-      <button className="btn primary" disabled={busy||uploading}><Check size={16}/>{busy?'Saving…':confirmDuplicate?'Save anyway':'Save payment'}</button>
+      {error&&<FormMessage>{error}</FormMessage>}
+      {confirmAction?<DialogConfirmation title={confirmAction==='delete'?'Delete this payment?':'Discard unsaved payment changes?'}
+       body={confirmAction==='delete'?'The payment and its attached images will be removed. Pending dues will be recalculated.':'Your edits and new attachments will be lost.'}
+       cancelLabel={confirmAction==='delete'?'Cancel':'Keep editing'}
+       confirmLabel={confirmAction==='delete'?(busy?'Deleting…':'Confirm deletion'):'Discard changes'} busy={busy}
+       onCancel={()=>setConfirmAction(undefined)} onConfirm={confirmAction==='delete'?remove:close}/>:<>
+       {confirmDuplicate&&<FormMessage warning>Possible duplicate payment. The ledger already has a payment with this date, payee, and amount.</FormMessage>}
+       <div className="editor-footer-actions">
+        {record?<button type="button" className="btn editor-danger" disabled={busy||uploading} onClick={()=>setConfirmAction('delete')}><Trash2 size={15} aria-hidden="true"/>Delete payment</button>:
+         <button type="button" className="btn" disabled={busy||uploading} onClick={exit}>Cancel</button>}
+        <button type="submit" className="btn primary" disabled={busy||uploading}>
+         {busy?<LoaderCircle size={16} className="spinning" aria-hidden="true"/>:<Check size={16} aria-hidden="true"/>}
+         {busy?'Saving…':confirmDuplicate?'Save anyway':'Save payment'}
+        </button>
+       </div>
+      </>}
      </div>
     </form>
-   </motion.section>
-  </motion.div>
- </ModalPortal>;
+ </EditorDialog>;
 }

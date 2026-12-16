@@ -1,19 +1,21 @@
 import {useRef,useState} from 'react';
-import {motion} from 'framer-motion';
-import {Check,Plus,ShieldCheck,X} from 'lucide-react';
+import {Banknote,Check,ClipboardList,FileText,LoaderCircle,Plus,Receipt,Wallet} from 'lucide-react';
 import {useFieldArray,useForm} from 'react-hook-form';
 import {z} from 'zod';
 import {zodResolver} from '@hookform/resolvers/zod';
 import {Expense,MaterialLine,money} from './data';
 import type {ExpensePaymentChange} from './types';
-import {useDialog} from './useDialog';
 import {useWorkspace} from './app/Workspace';
-import ModalPortal from './components/ModalPortal';
+import EditorDialog from './components/EditorDialog';
+import {DialogConfirmation,FormMessage} from './components/FormMessage';
 import MaterialLineEditor from './components/MaterialLineEditor';
 import PaymentProofUpload from './PaymentProofUpload';
+import PaymentImagesUpload from './components/PaymentImagesUpload';
+import {expenseReceiptImages} from './lib/payment-images';
 import {materialLines} from './lib/materials';
 import {purchaseAmount,roundMoney,sumMoney,today} from './lib/accounting';
 import {paymentMethods} from './lib/history-filters';
+import {contributorNames} from './lib/contributors';
 import {hasMatchingPayment,paymentsForExpenses,paymentSignature} from './lib/payment-ledger';
 
 const maxAmount=999999999;
@@ -37,6 +39,7 @@ const schema=z.object({
  paid:paidField,
  method:z.enum(paymentMethods),
  payments:z.array(paymentSchema),
+ funding_source:z.union([z.enum(contributorNames),z.literal('')]),
  description:z.string().max(4000),
  notes:z.string().max(4000),
  is_public:z.boolean(),
@@ -55,13 +58,18 @@ export default function ExpenseForm({editing,close,save}:{
  save:(expense:Omit<Expense,'id'>,key:string,payments:ExpensePaymentChange[])=>Promise<unknown>;
 }){
  const w=useWorkspace();
+ const multipleReceipts=w.demo||w.data?.expenseReceiptImages;
+ const fundingEnabled=w.demo||w.data?.expenseFundingSources;
+ const fundingRequired=fundingEnabled&&(!editing||!!editing.funding_source);
  const [items,setItems]=useState<MaterialLine[]>(editing?materialLines(editing):[]);
  const initialItems=useRef(items);
  const [originalPayments]=useState(()=>editing?w.data!.payments.filter(payment=>payment.expense_id===editing.id):[]);
- const [proof,setProof]=useState<Expense['proof']>(editing?.proof);
+ const [proofs,setProofs]=useState(()=>expenseReceiptImages(editing));
+ const initialProofs=useRef(proofs);
  const [uploading,setUploading]=useState(false);
  const [failure,setFailure]=useState('');
  const [duplicate,setDuplicate]=useState(false);
+ const [confirmDiscard,setConfirmDiscard]=useState(false);
  const request=useRef(crypto.randomUUID());
  const saving=useRef(false);
 
@@ -74,7 +82,7 @@ export default function ExpenseForm({editing,close,save}:{
    payments:originalPayments.length
     ?originalPayments.map(payment=>({paymentId:payment.id,amount:payment.amount,date:payment.date,method:payment.method as Form['method']}))
     :editing?[{amount:0,date:today(),method:editing.method as Form['method']}]:[],
-   description:editing?.description||'',notes:editing?.notes||'',is_public:editing?.is_public??true,
+   funding_source:editing?.funding_source||'',description:editing?.description||'',notes:editing?.notes||'',is_public:editing?.is_public??true,
    work_type:editing?.labour?.work_type||'',workers:String(editing?.labour?.workers||''),
    days:String(editing?.labour?.days||''),daily_rate:String(editing?.labour?.daily_rate||''),period_end:editing?.labour?.period_end||'',
   },
@@ -88,14 +96,20 @@ export default function ExpenseForm({editing,close,save}:{
  catch{ /* Invalid values are handled by form validation. */ }
 
  function exit(){
-  if(!isSubmitting&&((!isDirty&&proof===editing?.proof&&items===initialItems.current&&!uploading)||confirm('Discard unsaved changes?')))close();
+  if(isSubmitting||uploading)return;
+  if(confirmDiscard)setConfirmDiscard(false);
+  else if(isDirty||proofs!==initialProofs.current||items!==initialItems.current)setConfirmDiscard(true);
+  else close();
  }
- useDialog(true,exit);
  const invalid=(key:keyof Form)=>errors[key]?.message&&<small className="error">{errors[key]?.message}</small>;
 
- async function submit({payments:paymentDrafts,...v}:Form){
-  if(uploading||saving.current)return;
+ async function submit({payments:paymentDrafts,funding_source,...v}:Form){
+  if(uploading||saving.current||confirmDiscard)return;
   setFailure('');
+  if(fundingRequired&&!funding_source){
+   setError('funding_source',{message:'Choose a funding source.'},{shouldFocus:true});
+   return;
+  }
   const amt=v.category==='Materials'?sumMoney(items.map(item=>purchaseAmount(item.quantity,item.rate,!!item.roundToRupee))):roundMoney(v.rate);
   if(!Number.isFinite(amt)||amt<=0||amt>maxAmount){
    if(v.category==='Materials')setFailure('Select materials and enter positive quantities and rates. The total must be below ₹1,00,00,00,000.');
@@ -150,7 +164,8 @@ export default function ExpenseForm({editing,close,save}:{
   saving.current=true;
   try{
    await save({
-    ...v,method,proof,paid,amount:amt,
+    ...v,method,paid,amount:amt,funding_source:funding_source||undefined,
+    ...(multipleReceipts?{proofs}:{proof:proofs[0]}),
     items:v.category==='Materials'?items:[],
     rate:v.category==='Materials'?(items.length===1?items[0].rate:amt):v.rate,
     unit:v.category==='Materials'?(items.length===1?items[0].unit:'materials'):v.unit,
@@ -165,22 +180,23 @@ export default function ExpenseForm({editing,close,save}:{
   finally{saving.current=false}
  }
 
- return <ModalPortal>
-  <motion.div className="overlay" initial={{opacity:0}} animate={{opacity:1}} exit={{opacity:0}} onClick={exit}>
-   <motion.section role="dialog" aria-modal="true" aria-label="Expense form" className="drawer" initial={{x:80}} animate={{x:0}} exit={{x:80}} onClick={e=>e.stopPropagation()}>
-    <div className="drawer-header">
-     <div><h2>{editing?'Edit expense':'Add expense'}</h2></div>
-     <button className="icon-btn" aria-label="Close form" disabled={isSubmitting} onClick={exit}><X/></button>
-    </div>
-    <form onSubmit={handleSubmit(submit)} onChange={()=>{if(duplicate)setDuplicate(false)}}>
+ return <EditorDialog title={editing?'Edit expense':'Add expense'} context={editing?.title}
+  label="Expense form" closeLabel="Close form" icon={Receipt} onClose={exit} busy={isSubmitting||uploading} sheet>
+    <form onSubmit={handleSubmit(submit)} onChange={()=>{if(duplicate)setDuplicate(false)}} aria-busy={isSubmitting||undefined}>
      <div className="form-body">
-      <div className="form-note"><ShieldCheck size={16}/>{w.demo?'Demo · changes reset on reload':'Secure project record · admin access only'}</div>
-      <fieldset disabled={isSubmitting}>
-       <label>Expense title<input autoFocus placeholder="e.g. Cement delivery" {...register('title')}/>{invalid('title')}</label>
+      <fieldset className="editor-sections" disabled={isSubmitting||confirmDiscard}>
+       <section className="editor-section" aria-labelledby="expense-invoice-heading">
+       <h3 className="editor-section-title" id="expense-invoice-heading"><ClipboardList size={17} aria-hidden="true"/>Invoice details</h3>
+       <label>Expense title<input placeholder="e.g. Cement delivery" aria-invalid={Boolean(errors.title)} {...register('title')}/>{invalid('title')}</label>
        <div className="form-grid">
         <label>Expense date<input type="date" {...register('date')}/>{invalid('date')}</label>
         <label>Expense type<select {...register('category')}><option>Materials</option><option>Contractor costs</option><option>Other</option></select></label>
        </div>
+       <label>Vendor / contractor
+        <input list="vendor-options" placeholder="Choose or enter a name" {...register('vendor')}/>
+        <datalist id="vendor-options">{w.data!.vendors.map(v=><option key={v.id}>{v.name}</option>)}</datalist>
+        {invalid('vendor')}
+       </label>
        {category==='Materials'
         ?<MaterialLineEditor items={items} change={setItems} materials={w.data!.materials}/>
         :<label>Agreed total cost (₹)<input type="number" inputMode="decimal" step="0.01" {...register('rate')}/>{invalid('rate')}</label>}
@@ -194,11 +210,9 @@ export default function ExpenseForm({editing,close,save}:{
         </div>
        </>}
        <div className="calculated"><span>Invoice total<small>{category==='Materials'?'Sum of material line totals':'Agreed invoice amount'}</small></span><strong>{money(amount)}</strong></div>
-       <label>Vendor / contractor
-        <input list="vendor-options" placeholder="Choose or enter a name" {...register('vendor')}/>
-        <datalist id="vendor-options">{w.data!.vendors.map(v=><option key={v.id}>{v.name}</option>)}</datalist>
-        {invalid('vendor')}
-       </label>
+       </section>
+       <section className="editor-section" aria-labelledby="expense-payment-heading">
+       <h3 className="editor-section-title" id="expense-payment-heading"><Banknote size={17} aria-hidden="true"/>Payments</h3>
        {editing?<section className="expense-payment-fields" aria-label="Payments">
         {fields.length>1&&<>
          <div className="calculated"><span>Paid so far</span><strong>{money(paidTotal)}</strong></div>
@@ -232,23 +246,45 @@ export default function ExpenseForm({editing,close,save}:{
         <label>Initial amount paid (₹)<input type="number" inputMode="decimal" step="0.01" {...register('paid')}/>{invalid('paid')}</label>
         <label>Payment method<select {...register('method')}>{methodOptions}</select></label>
        </div>}
+       </section>
+       <section className="editor-section" aria-labelledby="expense-documentation-heading">
+       <h3 className="editor-section-title" id="expense-documentation-heading"><FileText size={17} aria-hidden="true"/>Notes and receipts</h3>
        <label>Description · public<textarea rows={2} {...register('description')}/></label>
        <label>Private notes<textarea rows={2} {...register('notes')}/></label>
        <label className="checkbox-label"><input type="checkbox" {...register('is_public')}/>Allow public viewers to see this expense</label>
-       <PaymentProofUpload proof={proof} onChange={setProof} onBusy={setUploading} isPublic={watch('is_public')}/>
-       <p className="muted">Notes are visible to admins only.</p>
+       {multipleReceipts?<PaymentImagesUpload kind="expense" proofs={proofs} change={setProofs} onBusy={setUploading} canShare={watch('is_public')}/>:
+        <PaymentProofUpload proof={proofs[0]} onChange={proof=>setProofs(proof?[proof]:[])} onBusy={setUploading} isPublic={watch('is_public')}/>}
+       </section>
+       <section className="editor-section" aria-labelledby="expense-funding-heading">
+       <h3 className="editor-section-title" id="expense-funding-heading"><Wallet size={17} aria-hidden="true"/>Funding</h3>
+       {fundingEnabled?<>
+        <label>Funding source
+        <select required={fundingRequired} aria-invalid={Boolean(errors.funding_source)}
+         onInvalid={event=>{event.preventDefault();setError('funding_source',{message:'Choose a funding source.'},{shouldFocus:true})}}
+         aria-describedby={errors.funding_source?'expense-source-error':undefined} {...register('funding_source')}>
+         <option value="">{editing&&!editing.funding_source?'Unassigned':'Choose a funding source'}</option>
+         {contributorNames.map(name=><option key={name}>{name}</option>)}
+        </select>
+        </label>
+        {errors.funding_source&&<small className="error" id="expense-source-error" role="alert">{errors.funding_source.message}</small>}
+       </>:<p className="muted">Funding sources require the expense funding update in Supabase.</p>}
+       </section>
       </fieldset>
-      {duplicate&&<p className="duplicate-payment" role="alert">Possible duplicate payment. Another payment has this date, payee, and amount.</p>}
-      {failure&&<p className="form-error" role="alert">{failure}</p>}
      </div>
      <div className="form-footer">
-      <button type="button" className="btn" disabled={isSubmitting} onClick={exit}>Cancel</button>
-      <button type="submit" className="btn primary" disabled={isSubmitting||uploading}><Check size={17}/>
-       {isSubmitting?'Saving…':duplicate?'Save anyway':editing?'Save changes':'Save expense'}
-      </button>
+      {confirmDiscard?<DialogConfirmation title="Discard unsaved changes?" body="The changes to this expense will be lost."
+       confirmLabel="Discard changes" onCancel={()=>setConfirmDiscard(false)} onConfirm={close}/>:<>
+       {duplicate&&<FormMessage warning>Possible duplicate payment. Another payment has this date, payee, and amount.</FormMessage>}
+       {failure&&<FormMessage>{failure}</FormMessage>}
+       <div className="editor-footer-actions">
+        <button type="button" className="btn" disabled={isSubmitting||uploading} onClick={exit}>Cancel</button>
+        <button type="submit" className="btn primary" disabled={isSubmitting||uploading}>
+         {isSubmitting?<LoaderCircle size={17} className="spinning" aria-hidden="true"/>:<Check size={17} aria-hidden="true"/>}
+         {isSubmitting?'Saving…':duplicate?'Save anyway':editing?'Save changes':'Save expense'}
+        </button>
+       </div>
+      </>}
      </div>
     </form>
-   </motion.section>
-  </motion.div>
- </ModalPortal>;
+ </EditorDialog>;
 }

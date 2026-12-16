@@ -1,24 +1,7 @@
-:root {
-  --canvas: #f6f5ef;
-  --surface: #fffefa;
-  --ink: #252b26;
-  --muted: #5e685e;
-  --line: #dedfd4;
-  --forest: #214b37;
-  --forest-dark: #183b2b;
-  --leaf: #e8efe5;
-  --ochre: #805519;
-  --sand: #f6eddc;
-  --radius: 14px;
-  --shadow: 0 2px 4px #22291e06, 0 8px 24px #22291e05;
-  font-size: 14px;
-  color: var(--ink);
-  background: var(--canvas);
-}
-
 body { color: var(--ink); accent-color: var(--forest); }
 :focus-visible { outline: 2px solid var(--forest); outline-offset: 3px; }
 small, .muted, .section-heading p, .chart-foot, .breadcrumb, footer { color: var(--muted); }
+.site-footer a { width: fit-content; color: var(--forest); font-weight: 600; text-decoration: underline; text-underline-offset: .2em; }
 .content { max-width: 1460px; }
 .card, .summary-row, .header-popover, .drawer, .modal {
   background: var(--surface);

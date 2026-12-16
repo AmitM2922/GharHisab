@@ -25,7 +25,7 @@ export async function saveDemoExpense(input:Omit<Expense,'id'>,existing:Expense|
  }):[];
  if(input.category==='Materials'&&(!items.length||items.some(i=>i.quantity<=0||i.rate<=0)))throw new Error('Each material needs a positive quantity and rate');
  const amount=input.category==='Materials'?sumMoney(items.map(i=>i.amount)):roundMoney(input.rate);
- const entry={...input,items,amount,id,material:items.map(i=>i.material).join(', '),quantity:items.length>1?items.length:input.quantity,unit:items.length>1?'materials':input.unit,vendorId:vendor.id,materialId:items.length===1?items[0].materialId:undefined,version:(existing?.version||0)+1};
+ const entry={...input,funding_source:input.funding_source??existing?.funding_source,items,amount,id,material:items.map(i=>i.material).join(', '),quantity:items.length>1?items.length:input.quantity,unit:items.length>1?'materials':input.unit,vendorId:vendor.id,materialId:items.length===1?items[0].materialId:undefined,version:(existing?.version||0)+1};
 
  next.expenses=existing?next.expenses.map(e=>e.id===id?entry:e):[entry,...next.expenses];
  if(!existing&&input.paid>0)next.payments.unshift({id:crypto.randomUUID(),expense_id:id,date:input.date,amount:input.paid,method:input.method,created_at:new Date().toISOString()});

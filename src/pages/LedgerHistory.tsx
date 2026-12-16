@@ -1,4 +1,4 @@
-import {Search,ChevronDown,Download} from 'lucide-react';
+import {Search,ChevronDown,Download,Printer,ListFilter,ReceiptText} from 'lucide-react';
 import {useSearchParams} from 'react-router-dom';
 import type {Expense} from '../data';
 import {money} from '../data';
@@ -8,12 +8,18 @@ import {displayDate,paymentMethods} from '../lib/history-filters';
 import {isAmountOnly,materialLines} from '../lib/materials';
 import {visiblePaymentProofs} from '../lib/payment-images';
 import {latestPayment,type PaymentEntry} from '../lib/payment-ledger';
+import {compareTableValues,tablePage,tablePageSize,type TableSort} from '../lib/table-view';
 import ExpenseTable from '../components/ExpenseTable';
+import {TablePagination} from '../components/TableControls';
 
 const statuses=['All statuses','Pending dues','Paid','Partially paid','Unpaid'];
-const sorts=['Newest first','Oldest first','Highest amount'];
+const dateSort=['Oldest first','Newest first'] as const;
+const amountSort=['Lowest amount','Highest amount'] as const;
+const itemSort=['Item A–Z','Item Z–A'] as const;
+const payeeSort=['Payee A–Z','Payee Z–A'] as const;
+const sorts=[dateSort[1],dateSort[0],amountSort[1],amountSort[0],...itemSort,...payeeSort] as const;
+const columnSorts=[dateSort,itemSort,payeeSort,undefined,amountSort];
 const categories=['Materials','Contractor costs','Other'];
-const pageSize=8;
 function dateValue(value:string|null){
  if(!value||!/^\d{4}-\d{2}-\d{2}$/.test(value)||!Number.isFinite(Date.parse(value)))return '';
  return new Date(value).toISOString().slice(0,10)===value?value:'';
@@ -74,6 +80,9 @@ export default function LedgerHistory({expenses,entries,day,contractor,demo,admi
  const method=paymentMethods.find(option=>option===params.get('method'))??'';
  const status=statuses.find(option=>option===params.get('status'))??statuses[0];
  const sort=sorts.find(option=>option===params.get('sort'))??sorts[0];
+ const sortColumn=columnSorts.findIndex(options=>options?.some(option=>option===sort));
+ const tableSort:TableSort={column:sortColumn,direction:columnSorts[sortColumn]?.[0]===sort?'ascending':'descending'};
+ const size=tablePageSize(params.get('size'));
  const range=dateRanges.find(option=>option===params.get('range'))??dateRanges[0];
  const dateFrom=dateValue(params.get('from'));
  const dateTo=dateValue(params.get('to'));
@@ -103,15 +112,23 @@ export default function LedgerHistory({expenses,entries,day,contractor,demo,admi
   (!category||expense.category===category)&&
   (!term||`${expense.title} ${expense.vendor} ${expense.id} ${expense.description??''} ${expense.material}`.toLowerCase().includes(term));
  const matchesDate=(date:string)=>showToday?date===day:applyPeriod(date)&&(!dateFrom||date>=dateFrom)&&(!dateTo||date<=dateTo);
+ const compare=(a:{expense:Expense;payment?:Payment},b:{expense:Expense;payment?:Payment})=>{
+  const dates=a.payment&&b.payment?latestPayment({expense:a.expense,payment:a.payment},{expense:b.expense,payment:b.payment}):b.expense.date.localeCompare(a.expense.date);
+  const amountA=a.payment?.amount??a.expense.amount;
+  const amountB=b.payment?.amount??b.expense.amount;
+  const order=tableSort.direction==='ascending'?1:-1;
+  if(sortColumn===4)return (amountA-amountB)*order||dates;
+  if(sortColumn===1)return compareTableValues(a.expense.title,b.expense.title)*order||dates;
+  if(sortColumn===2)return compareTableValues(a.expense.vendor,b.expense.vendor)*order||dates;
+  return -dates*order;
+ };
  const filteredInvoices=scopedExpenses.filter(expense=>
   matchesExpense(expense)&&matchesDate(expense.date)&&matchesStatus(expense,status)&&(!method||expense.method===method))
-  .sort((a,b)=>sort==='Highest amount'?b.amount-a.amount||b.date.localeCompare(a.date):
-   sort==='Oldest first'?a.date.localeCompare(b.date):b.date.localeCompare(a.date));
+  .sort((a,b)=>compare({expense:a},{expense:b}));
  const unfilteredPayments=showToday?entries.filter(({payment})=>payment.date===day):entries;
  const filteredPayments=showPayments?unfilteredPayments.filter(({expense,payment})=>
   matchesExpense(expense)&&matchesDate(payment.date)&&(!method||payment.method===method))
-  .sort((a,b)=>sort==='Highest amount'?b.payment.amount-a.payment.amount||latestPayment(a,b):
-   sort==='Oldest first'?latestPayment(b,a):latestPayment(a,b)):[];
+  .sort(compare):[];
  const rows:{expense:Expense;payment?:Payment}[]=showPayments?filteredPayments:filteredInvoices.map(expense=>({expense}));
  const paymentStats=new Map<string,{count:number;images:number}>();
  if(!showPayments)for(const {expense,payment} of entries){
@@ -123,10 +140,8 @@ export default function LedgerHistory({expenses,entries,day,contractor,demo,admi
  const {incurred,paid,pending}=totals(filteredInvoices);
  const progress=paymentProgress(incurred,paid);
  const totalPaid=showPayments?sumMoney(filteredPayments.map(({payment})=>payment.amount)):paid;
- const totalPages=Math.max(1,Math.ceil(rows.length/pageSize));
- const requestedPage=Number(params.get('page'));
- const page=Number.isSafeInteger(requestedPage)?Math.max(1,Math.min(requestedPage,totalPages)):1;
- const pageRows=rows.slice((page-1)*pageSize,page*pageSize).map(row=>{
+ const pagination=tablePage(rows,size,Number(params.get('page')));
+ const pageRows=pagination.rows.map(row=>{
   const stats=paymentStats.get(row.expense.id);
   return {...row,paymentCount:stats?.count??0,imageCount:row.payment?visiblePaymentProofs(row.payment.proofs,admin).length:stats?.images??0};
  });
@@ -153,7 +168,7 @@ export default function LedgerHistory({expenses,entries,day,contractor,demo,admi
  };
 
  return <>
-  <div className="summary-row history-summary">
+  <div className="summary-row history-summary ledger-summary">
    <div><small>Amount paid in view</small><strong className="green-text">{money(totalPaid)}</strong></div>
    {!showPayments&&<>
     <div><small>Invoice value</small><strong>{money(incurred)}</strong></div>
@@ -161,7 +176,7 @@ export default function LedgerHistory({expenses,entries,day,contractor,demo,admi
    </>}
    <div className="history-exports">
     <button className="btn" onClick={exportCsv}><Download size={16}/>Export CSV</button>
-    <button className="btn" onClick={()=>window.print()}>Print report</button>
+    <button className="btn" onClick={()=>window.print()}><Printer size={16}/>Print report</button>
    </div>
    {!showPayments&&incurred>0&&<section className="history-paid-progress" aria-label="Invoice payment progress">
     <span>{progress.label} across invoices in view</span>
@@ -170,7 +185,12 @@ export default function LedgerHistory({expenses,entries,day,contractor,demo,admi
     </div>
    </section>}
   </div>
-  <section className="card history-card" aria-label={showPayments?'Payment history':'Expense history'}>
+  <section className="card history-card ledger-workspace" aria-label={showPayments?'Payment history':'Expense history'}>
+   <div className="ledger-heading">
+    <span className="ledger-heading-icon" aria-hidden="true"><ReceiptText size={20}/></span>
+    <div><h2>{showPayments?'Payment records':'Invoice register'}</h2><p>{contractor?'Contractor expenses':showToday?'Payments recorded today':showPayments?'Completed transactions':'All recorded invoices'}</p></div>
+   </div>
+   <div className="ledger-filter-heading"><ListFilter size={16} aria-hidden="true"/>Find records</div>
    <div className="history-controls" aria-label="Expense filters">
     <label className="history-filter-field history-search-field">
      <span>Search by item or payee</span>
@@ -205,13 +225,15 @@ export default function LedgerHistory({expenses,entries,day,contractor,demo,admi
     {(activeFilters.length>0||sort!==sorts[0]||showPayments)&&rows.length>0&&
      <button className="btn" type="button" onClick={clear}>Clear filters</button>}
    </div>
-   <ExpenseTable rows={pageRows} open={open} payments={showPayments}
+   <ExpenseTable rows={pageRows} open={open} payments={showPayments} view={pagination.page+':'+params.toString()}
+    sort={tableSort} changeSort={column=>{
+     const options=columnSorts[column];
+     if(options)changeFilter('sort',options[0]===sort?options[1]:options[0],sorts[0]);
+    }}
     filtered={hasData&&activeFilters.length>0} today={showToday}
     clear={hasData&&activeFilters.length>0?clear:undefined}/>
-   {rows.length>0&&<div className="pagination"><span>Page {page} of {totalPages}</span><div>
-    <button className="btn" disabled={page===1} onClick={()=>changeFilter('page',String(page-1),'1')}>Previous</button>
-    <button className="btn" disabled={page>=totalPages} onClick={()=>changeFilter('page',String(page+1),'1')}>Next</button>
-   </div></div>}
+   <TablePagination page={pagination.page} pages={pagination.pages} size={size} count={rows.length}
+    changePage={page=>changeFilter('page',String(page),'1')} changeSize={value=>changeFilter('size',String(value),'10')}/>
   </section>
  </>;
 }

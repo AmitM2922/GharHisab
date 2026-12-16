@@ -1,27 +1,89 @@
-.contributions{padding-bottom:16px}
-.contributions .contribution-total{background:linear-gradient(115deg,#f1f7ff,#f3fbf8);border-color:#e3edf8;border-radius:14px}
-.contributions .contribution-total small{font-size:11px;color:#536782}
-.contributions .contribution-total strong{font-variant-numeric:tabular-nums}
-.contribution-distribution{display:flex;gap:3px;height:8px;border-radius:999px;overflow:hidden;margin-bottom:9px}
-.contribution-distribution span{flex-basis:0;border-radius:999px}
-.contribution-people .contributor{padding:10px 0;margin:0;border-bottom:1px solid #eef2f7}
-.contribution-people .contributor:last-child{border-bottom:0}
-.contribution-people .contributor-heading{align-items:center;margin:0}
-.contribution-people .contributor-heading b,.contribution-people .contributor-heading small{font-variant-numeric:tabular-nums}
-.automatic-share-tag{display:block;color:#556c8c;font-size:10px;font-weight:500;margin-top:3px}
-.contribution-surplus{margin:8px 22px;padding:9px 12px;border-radius:8px;background:#fff7e8;color:#82570f;font-size:11px}
-.contributions .contribution-history{margin-top:8px;padding:0}
-.contribution-history summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;cursor:pointer;list-style:none;font-size:12px;font-weight:600;color:#405575}
-.contribution-history summary::-webkit-details-marker{display:none}
-.contribution-history[open] summary svg{transform:rotate(180deg)}
-.contribution-history .contribution-history-list{display:block;max-height:250px;overflow:auto;padding:0 4px 0 0;border:0}
-.contribution-history-row{display:flex;align-items:center;gap:10px;padding:8px 0;border-top:1px solid #eef2f7;font-size:11px}
-.contribution-history-row>span{flex:1;color:#405575}
-.contribution-history-row small{font-size:10px}
-.contribution-history-row strong{white-space:nowrap}
-.report-allocation-note{padding-top:5px;line-height:1.8}
-@media(max-width:600px){
- .contribution-surplus{margin-inline:17px}
- .contribution-history-row .icon-btn{width:44px;height:44px}
- .report-allocation-note{font-size:12px}
+.contributions {
+  min-width: 0; padding: clamp(13px,2vw,20px); scroll-margin-top: 80px;
+}
+.contributions .section-heading { padding: 0; margin-bottom: 13px }
+.contributions .section-heading h3 { color: var(--ink); font-size: clamp(1.13rem,1.8vw,1.36rem); letter-spacing: -.035em }
+.contributions .contribution-add { min-height: 44px }
+.contributions .contribution-overview {
+  display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr);
+  margin: 0 0 12px; overflow: hidden; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--canvas);
+}
+.contributions .contribution-overview .contribution-total {
+  margin: 0; padding: 10px 12px; gap: 8px; min-width: 0;
+  border: 0; border-radius: 0; background: var(--leaf);
+}
+.contributions .contribution-overview .contribution-total > div { min-width: 0 }
+.contributions .contribution-total .kpi-icon {
+  flex: none; display: grid; place-items: center; width: 29px; height: 29px; border-radius: 8px;
+  background: var(--surface); color: var(--forest-dark);
+}
+.contributions .contribution-summary {
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0; margin: 0;
+}
+.contributions .contribution-summary > div {
+  min-width: 0; padding: 10px 12px; border: 0; border-inline-start: 1px solid var(--line);
+}
+.contributions :is(.contribution-total small,.contribution-summary dt) {
+  display: block; color: var(--muted); font-size: .78rem; line-height: 1.2;
+}
+.contributions :is(.contribution-total strong,.contribution-summary dd) {
+  display: block; margin: 5px 0 0; color: var(--ink); font-size: clamp(1rem,2vw,1.35rem);
+  font-weight: 730; line-height: 1.12; letter-spacing: -.03em;
+  overflow-wrap: anywhere; font-variant-numeric: tabular-nums;
+}
+.contributions .contribution-total [data-shortfall] { color: var(--error) }
+.contributions .contribution-people { padding: 0 }
+.contributions .funding-workspace .workspace-data-table thead th { padding-inline: 10px }
+.contributions .funding-workspace .workspace-data-table tbody :is(th,td) {
+  padding: 10px; color: var(--ink); border-top: 0; background: transparent;
+  font-size: .91rem; line-height: 1.35; font-weight: 630;
+}
+.contributions .funding-workspace .workspace-data-table tbody tr:nth-child(even) {
+  background: color-mix(in srgb,var(--canvas),var(--surface) 54%);
+}
+.contributions .funding-workspace .workspace-data-table tbody tr:hover { background: var(--leaf) }
+.contributions .funding-workspace .workspace-data-table tbody td { font-weight: 690 }
+.contributions .funding-workspace .workspace-data-table tbody td small {
+  display: block; margin-top: 2px; color: var(--muted); font-size: .77rem; font-weight: 500;
+}
+.contributions .contribution-history { margin-top: 5px; padding: 0; border-top: 1px solid var(--line) }
+.contribution-history summary {
+  display: flex; align-items: center; justify-content: space-between; min-height: 44px;
+  cursor: pointer; list-style: none; font-size: .88rem; font-weight: 650; color: var(--forest-dark);
+}
+.contribution-history summary::-webkit-details-marker { display: none }
+.contribution-history summary svg { transition: transform 150ms ease-out }
+.contribution-history[open] summary svg { transform: rotate(180deg) }
+.contribution-history .contribution-history-list {
+  display: block; max-height: 250px; overflow: auto; padding: 0 4px 0 0; border: 0;
+}
+.contribution-history-row {
+  display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line);
+  color: var(--ink); font-size: .86rem;
+}
+.contribution-history-row > span { flex: 1; min-width: 0; overflow-wrap: anywhere }
+.contribution-history-row small { color: var(--muted); font-size: .78rem }
+.contribution-history-row strong { white-space: nowrap; font-variant-numeric: tabular-nums }
+.contribution-history-row .icon-btn { width: 44px; height: 44px }
+.report-allocation-note { line-height: 1.65 }
+
+@media (max-width: 580px) {
+  .contributions .contribution-total .kpi-icon { display: none }
+  .contributions .contribution-overview .contribution-total, .contributions .contribution-summary > div { padding: 9px 7px }
+  .contributions :is(.contribution-total small,.contribution-summary dt) { font-size: .73rem }
+}
+@media (max-width: 360px) {
+  .contributions .contribution-overview { grid-template-columns: minmax(0,1fr) }
+  .contributions .contribution-overview .contribution-total {
+    display: block; border-bottom: 1px solid var(--line); padding-inline: 9px;
+  }
+  .contributions .contribution-overview .contribution-total > div {
+    display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
+  }
+  .contributions .contribution-total strong { margin-top: 0; text-align: end }
+  .contributions .contribution-summary > div:first-child { border-inline-start: 0 }
+}
+@media (prefers-reduced-motion: reduce) {
+  .contribution-history summary svg { transition: none }
 }

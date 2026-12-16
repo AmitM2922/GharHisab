@@ -1,0 +1,95 @@
+import {expect,test} from '@playwright/test';
+
+test('invoice and contractor tables paginate with URL-backed filters and page size',async({page})=>{
+ await page.setViewportSize({width:1120,height:900});
+ await page.goto('/#/expenses');
+ const pagination=page.getByRole('navigation',{name:'Table pagination'});
+ const size=pagination.getByLabel('Rows per page');
+ const rows=page.getByRole('region',{name:'Invoice records table'}).locator('tbody tr');
+ await expect(size.locator('option')).toHaveText(['10','25','50','100']);
+ await expect(rows).toHaveCount(10);
+ await expect(pagination).toContainText('Page 1 of 2');
+ await expect(pagination).toContainText('1–10 of 17 records');
+ await expect(pagination.getByRole('button',{name:'First page',exact:true})).toBeDisabled();
+ await pagination.getByRole('button',{name:'Last page',exact:true}).click();
+ await expect(rows).toHaveCount(7);
+ await expect(pagination).toContainText('Page 2 of 2');
+ await expect(pagination.getByRole('button',{name:'Next page',exact:true})).toBeDisabled();
+ await pagination.getByRole('button',{name:'Previous page',exact:true}).click();
+ await expect(rows).toHaveCount(10);
+ await pagination.getByRole('button',{name:'Next page',exact:true}).click();
+ await expect(rows).toHaveCount(7);
+ await pagination.getByRole('button',{name:'First page',exact:true}).click();
+ await expect(rows).toHaveCount(10);
+ await size.selectOption('25');
+ await expect(rows).toHaveCount(17);
+ await page.reload();
+ await expect(size).toHaveValue('25');
+ await page.getByRole('button',{name:'Sort by Invoice amount',exact:true}).click();
+ await expect(page.getByRole('combobox',{name:'Sort',exact:true})).toHaveValue('Lowest amount');
+ await expect(rows.first()).toContainText('Site supervision');
+ await page.getByRole('combobox',{name:'Category',exact:true}).selectOption('Contractor costs');
+ await expect(rows).toHaveCount(4);
+ await expect(pagination).toContainText('1–4 of 4 records');
+
+ await page.goto('/#/contractors');
+ await expect(rows).toHaveCount(4);
+ await expect(size.locator('option')).toHaveText(['10','25','50','100']);
+ await page.getByLabel('Search transactions').fill('foundation');
+ await expect(rows).toHaveCount(2);
+ await expect(pagination).toContainText('1–2 of 2 records');
+});
+
+test('report and funding tables filter, sort and paginate independently',async({page})=>{
+ await page.goto('/#/reports');
+ const reportType=page.getByRole('combobox',{name:'Report type',exact:true});
+ const pagination=page.getByRole('navigation',{name:'Table pagination'});
+ const reportTable=page.getByRole('region',{name:'Daily expenses table'});
+ await expect(reportTable.locator('tbody tr')).toHaveCount(10);
+ await pagination.getByRole('button',{name:'Next page',exact:true}).click();
+ await expect(reportTable.locator('tbody tr')).toHaveCount(7);
+ const [download]=await Promise.all([page.waitForEvent('download'),page.getByRole('button',{name:'Download report',exact:true}).click()]);
+ const file=await download.createReadStream();
+ const chunks:Buffer[]=[];
+ for await(const chunk of file)chunks.push(chunk);
+ expect(Buffer.concat(chunks).toString('utf8').split('\r\n')).toHaveLength(19);
+ await page.evaluate(()=>window.dispatchEvent(new Event('beforeprint')));
+ await expect(reportTable.locator('tbody tr')).toHaveCount(17);
+ await page.evaluate(()=>window.dispatchEvent(new Event('afterprint')));
+ await expect(reportTable.locator('tbody tr')).toHaveCount(7);
+ await page.getByRole('searchbox',{name:'Search report'}).fill('2026-11');
+ await expect(reportTable.locator('tbody tr')).toHaveCount(8);
+ await expect(pagination).toContainText('Page 1 of 1');
+ await reportTable.getByRole('button',{name:'Sort by Paid (INR)',exact:true}).click();
+ await expect(reportTable.locator('th[aria-sort]')).toHaveAttribute('aria-sort','ascending');
+ await expect(reportTable.locator('tbody tr').first()).toContainText('2026-11-13');
+ await reportTable.getByRole('button',{name:'Sort by Paid (INR)',exact:true}).click();
+ await expect(reportTable.locator('th[aria-sort]')).toHaveAttribute('aria-sort','descending');
+ await expect(reportTable.locator('tbody tr').first()).toContainText('2026-11-10');
+ await page.getByRole('combobox',{name:'Date',exact:true}).selectOption('2026-11-17');
+ await expect(reportTable.locator('tbody tr')).toHaveCount(1);
+ await expect(reportTable.locator('tfoot')).toContainText('₹38,500');
+ const types=await reportType.locator('option').allTextContents();
+ await page.setViewportSize({width:320,height:844});
+ for(const type of types){
+  await reportType.selectOption(type);
+  await expect(page.getByRole('table',{name:type,exact:true})).toBeVisible();
+  await expect(pagination.getByLabel('Rows per page').locator('option')).toHaveText(['10','25','50','100']);
+  expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);
+ }
+
+ await page.goto('/#/');
+ const funding=page.getByRole('region',{name:'People’s contributions'});
+ const sources=funding.getByRole('table',{name:'Funding by source'});
+ await expect(funding.getByLabel('Rows per page').locator('option')).toHaveText(['10','25','50','100']);
+ await funding.getByLabel('Rows per page').selectOption('100');
+ await sources.getByRole('button',{name:'Sort by Source',exact:true}).click();
+ await expect(sources.locator('th[aria-sort]')).toHaveAttribute('aria-sort','ascending');
+ await funding.getByRole('combobox',{name:'Source',exact:true}).selectOption('Loan');
+ await expect(sources.locator('tbody tr')).toHaveCount(1);
+ await expect(sources.locator('tbody tr').first()).toContainText('Loan');
+ await funding.getByRole('searchbox',{name:'Search sources'}).fill('unmatched');
+ await expect(funding.getByRole('heading',{name:'No matching sources'})).toBeVisible();
+ await funding.getByRole('button',{name:'Clear filters'}).click();
+ await expect(sources.locator('tbody tr')).toHaveCount(4);
+});
