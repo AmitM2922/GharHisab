@@ -19,7 +19,7 @@
 .header-tools .header-popover {
   position: absolute; right: 0; top: calc(100% + 9px); width: min(360px, calc(100vw - 24px));
   max-height: min(540px, calc(100dvh - 115px)); border: 1px solid var(--line); border-radius: 13px;
-  background: var(--surface); box-shadow: 0 20px 45px rgb(var(--overlay-rgb) / .15); z-index: 60; overflow: auto; overscroll-behavior: contain;
+  background: var(--panel-bg); box-shadow: 0 20px 45px rgb(var(--overlay-rgb) / .15); z-index: 60; overflow: auto; overscroll-behavior: contain;
 }
 .header-tools .header-profile { width: min(281px, calc(100vw - 24px)); padding-bottom: 7px }
 .popover-heading {

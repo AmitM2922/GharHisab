@@ -6,23 +6,22 @@
 .contributions .contribution-add { min-height: 44px }
 .contributions .contribution-overview {
   display: grid; grid-template-columns: minmax(0,1fr) minmax(0,2fr);
-  margin: 0 0 12px; overflow: hidden; border: 1px solid var(--line); border-radius: 10px;
-  background: var(--canvas);
+  gap: 9px; margin: 0 0 12px;
+}
+.contributions .contribution-overview .contribution-total, .contributions .contribution-summary > div {
+  min-width: 0; padding: 11px 13px; border: 1px solid var(--line); border-radius: 10px;
+  background: var(--tile-bg); box-shadow: var(--tile-shadow);
 }
 .contributions .contribution-overview .contribution-total {
-  margin: 0; padding: 10px 12px; gap: 8px; min-width: 0;
-  border: 0; border-radius: 0; background: var(--leaf);
+  margin: 0; gap: 8px;
 }
 .contributions .contribution-overview .contribution-total > div { min-width: 0 }
 .contributions .contribution-total .kpi-icon {
   flex: none; display: grid; place-items: center; width: 29px; height: 29px; border-radius: 8px;
-  background: var(--surface); color: var(--forest-dark);
+  background: var(--leaf); color: var(--accent);
 }
 .contributions .contribution-summary {
-  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 0; margin: 0;
-}
-.contributions .contribution-summary > div {
-  min-width: 0; padding: 10px 12px; border: 0; border-inline-start: 1px solid var(--line);
+  display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 9px; margin: 0;
 }
 .contributions :is(.contribution-total small,.contribution-summary dt) {
   display: block; color: var(--muted); font-size: .78rem; line-height: 1.2;
@@ -76,13 +75,12 @@
 @media (max-width: 360px) {
   .contributions .contribution-overview { grid-template-columns: minmax(0,1fr) }
   .contributions .contribution-overview .contribution-total {
-    display: block; border-bottom: 1px solid var(--line); padding-inline: 9px;
+    display: block; padding-inline: 9px;
   }
   .contributions .contribution-overview .contribution-total > div {
     display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
   }
   .contributions .contribution-total strong { margin-top: 0; text-align: end }
-  .contributions .contribution-summary > div:first-child { border-inline-start: 0 }
 }
 @media (prefers-reduced-motion: reduce) {
   .contribution-history summary svg { transition: none }

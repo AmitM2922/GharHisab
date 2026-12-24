@@ -32,8 +32,8 @@ import './payment-images.css';
 import './ledger-theme.css';
 import './paid-today.css';
 import './redesign.css';
-import './overview.css';
 import './workspace.css';
+import './overview.css';
 import './header-tools.css';
 
 const Charts=lazy(()=>import('./charts'));
@@ -218,7 +218,7 @@ function AppContent({onLogin}:{onLogin:()=>void}){
             form.reset();
           }}>
             <button type="submit" aria-label="Submit expense search"><Search size={15} aria-hidden="true"/></button>
-            <input type="search" name="q" aria-label="Search expenses" placeholder="Search expenses"/>
+            <input type="search" name="q" aria-label="Search expenses" placeholder="Search"/>
           </form>
           {!w.demo&&<div className="live-bar"><span className="live-dot" aria-hidden="true"/><span>Live</span></div>}
           <HeaderTools expenses={expenses} admin={admin} toggleAdmin={account} openExpense={openExpense}/>
@@ -228,8 +228,8 @@ function AppContent({onLogin}:{onLogin:()=>void}){
       <motion.div key={path} className="content" initial={reduced?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.24,ease:'easeOut'}}>
         {!isOverview&&<div className="page-heading">
           <div className="page-heading-copy">
-            <h1>{title}</h1>
             <p className="project-label">{project.name}</p>
+            <h1>{title}</h1>
           </div>
           <div className="heading-actions">
             <button className={'icon-btn refresh '+(refreshing?'spinning':'')} disabled={refreshing} aria-label="Refresh records" onClick={refreshRecords}><RefreshCw size={17} aria-hidden="true"/></button>
@@ -242,9 +242,9 @@ function AppContent({onLogin}:{onLogin:()=>void}){
           {isReports&&<>
             <section className="report-finances" aria-label="Report totals">
               <div className="report-finances-metrics">
-                <div><Wallet size={18} aria-hidden="true"/><small>Amount paid</small><strong>{money(reportTotals.paid)}</strong></div>
-                <div><Receipt size={18} aria-hidden="true"/><small>Invoice value</small><strong>{money(reportTotals.incurred)}</strong></div>
-                <div><History size={18} aria-hidden="true"/><small>Pending payments</small><strong>{money(reportTotals.pending)}</strong></div>
+                <div className="finance-tile"><small><Wallet size={16} aria-hidden="true"/>Amount paid</small><strong>{money(reportTotals.paid)}</strong></div>
+                <div className="finance-tile"><small><Receipt size={16} aria-hidden="true"/>Invoice value</small><strong>{money(reportTotals.incurred)}</strong></div>
+                <div className="finance-tile"><small><History size={16} aria-hidden="true"/>Pending payments</small><strong>{money(reportTotals.pending)}</strong></div>
               </div>
               <div className="report-finances-actions">
                 <button className="btn" onClick={()=>{exportExpenseCsv(scoped,w.demo);notify('Report downloaded')}}><Download size={16} aria-hidden="true"/>Export CSV</button>

@@ -1,7 +1,7 @@
 .ledger-workspace, .report-workspace, .funding-workspace { min-width: 0 }
 .ledger-heading { display: flex; align-items: center; gap: 12px; min-width: 0 }
 .ledger-heading > div { min-width: 0 }
-.ledger-heading h2 { font-size: clamp(1.15rem, 2vw, 1.48rem); line-height: 1.18; letter-spacing: -.035em }
+.ledger-heading h2 { font-size: clamp(1.15rem, 2vw, 1.48rem); font-weight: var(--heading-weight); line-height: 1.18; letter-spacing: -.035em }
 .ledger-heading p { margin: 4px 0 0; color: var(--muted); font-size: .84rem; line-height: 1.4 }
 .ledger-heading-icon {
   display: grid; place-items: center; flex: none; width: 42px; height: 42px; border-radius: 10px;
@@ -13,22 +13,19 @@
   font-size: .92rem; font-weight: 680; color: var(--ink);
 }
 .ledger-filter-heading svg { color: var(--forest) }
-.ledger-workspace .history-controls { padding: 9px 20px 16px; gap: 10px; background: var(--surface) }
-.ledger-workspace .history-select :is(select,input), .ledger-workspace .history-controls :is(.search,input[type='date']) {
-  border-radius: 8px; color: var(--ink); background: var(--canvas);
-}
+.ledger-workspace .history-controls { padding: 9px 20px 16px; gap: 10px; background: transparent }
+.ledger-workspace .history-controls .search svg { color: var(--accent) }
 .ledger-workspace .history-filter-field { font-size: .8rem }
-.ledger-workspace .history-controls .search input { background: none }
-.ledger-workspace .filter-results { margin: 0; padding: 9px 20px; background: var(--leaf); border-block: 1px solid var(--line) }
+.ledger-workspace .filter-results { margin: 0 var(--panel-padding); padding: 9px 12px; background: var(--leaf); border: 1px solid var(--line); border-radius: 9px }
 .ledger-workspace .filter-results > strong { color: var(--forest-dark); font-size: .86rem }
 .ledger-workspace .filter-results li { color: var(--ink); background: var(--surface); border-color: var(--line) }
-.ledger-summary.history-summary { border-color: var(--line); background: var(--surface) }
-.ledger-summary.history-summary strong { letter-spacing: -.04em; color: var(--ink) }
-.ledger-summary.history-summary strong.green-text { color: var(--success) }
-.ledger-summary.history-summary strong.amber-text { color: var(--ochre) }
 .ledger-summary.history-summary .history-exports .btn { min-height: 44px }
 
-.table-viewport { min-width: 0; overflow: auto; max-height: min(68dvh, 580px); overscroll-behavior-inline: contain }
+.table-viewport {
+  min-width: 0; overflow: auto; max-height: min(68dvh, 580px); overscroll-behavior-inline: contain;
+  border: 1px solid var(--line); border-radius: 10px; background: var(--surface);
+}
+:is(.ledger-workspace,.report-workspace) .table-viewport { margin: 12px var(--panel-padding) 0 }
 .table-viewport:focus-visible { outline-offset: -2px }
 .workspace-data-table { width: 100%; border-collapse: separate; border-spacing: 0; color: var(--ink); font-size: .91rem }
 .workspace-data-table :is(th, td) { vertical-align: middle; overflow-wrap: anywhere; border-color: var(--line) }
@@ -76,13 +73,13 @@
 
 .table-pagination {
   display: flex; flex-direction: row; flex-wrap: wrap; align-items: center; gap: 10px 16px;
-  padding: 13px 16px; border-top: 1px solid var(--line);
-  color: var(--muted); background: var(--surface); font-size: .8rem; line-height: 1.35;
+  padding: 13px 16px;
+  color: var(--muted); font-size: .8rem; line-height: 1.35;
 }
 .table-page-size { display: flex; align-items: center; flex: none; gap: 7px; font-weight: 630 }
 .table-page-size select, .table-filters :is(input,select), .report-type-field select {
   max-width: 100%; min-width: 0; min-height: 44px; padding: 0 8px;
-  border: 1px solid var(--line); border-radius: 8px; color: var(--ink); background: var(--canvas);
+  border: 1px solid var(--control-border); border-radius: 8px; color: var(--ink); background: var(--surface);
   font: inherit;
 }
 .table-page-size select { min-width: 58px }
@@ -102,7 +99,7 @@
 .table-filters svg { position: absolute; top: 14px; left: 9px; pointer-events: none; color: var(--forest) }
 .table-empty {
   display: grid; justify-items: center; gap: 8px; padding: 26px 16px;
-  text-align: center; background: var(--surface); color: var(--muted); font-size: .9rem;
+  text-align: center; color: var(--muted); font-size: .9rem;
 }
 .table-empty-icon {
   display: grid; place-items: center; width: 44px; height: 44px; margin-bottom: 2px;
@@ -173,5 +170,6 @@
 @media print {
   .table-filters, .table-pagination, .ledger-filter-heading, .report-workspace-actions { display: none !important }
   .table-viewport { overflow: visible; max-height: none }
+  :is(.ledger-workspace,.report-workspace) .table-viewport { margin-inline: 0 }
   .workspace-data-table thead th { position: static }
 }

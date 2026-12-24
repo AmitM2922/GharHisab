@@ -1,10 +1,10 @@
 .dashboard-payment-activity.overview-payment-feed {
   min-width: 0;
-  padding: clamp(12px, 1.45vw, 20px);
-  border: 1px solid #f9fcff;
-  border-radius: 15px;
-  background: linear-gradient(132deg, #fff, #f0f7fc);
-  box-shadow: 0 12px 24px -19px rgb(42 77 112 / .42);
+  padding: var(--panel-padding);
+  border: 1px solid var(--panel-border);
+  border-radius: var(--radius);
+  background: var(--panel-bg);
+  box-shadow: var(--panel-shadow);
 }
 
 .dashboard-payment-heading,

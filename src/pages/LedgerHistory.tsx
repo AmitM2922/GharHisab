@@ -1,4 +1,4 @@
-import {Search,ChevronDown,Download,Printer,ListFilter,ReceiptText} from 'lucide-react';
+import {Search,ChevronDown,Download,Printer,ListFilter,ReceiptText,Wallet,Receipt,History} from 'lucide-react';
 import {useSearchParams} from 'react-router-dom';
 import type {Expense} from '../data';
 import {money} from '../data';
@@ -169,10 +169,10 @@ export default function LedgerHistory({expenses,entries,day,contractor,demo,admi
 
  return <>
   <div className="summary-row history-summary ledger-summary">
-   <div><small>Amount paid in view</small><strong className="green-text">{money(totalPaid)}</strong></div>
+   <div className="finance-tile"><small><Wallet size={16} aria-hidden="true"/>Amount paid in view</small><strong>{money(totalPaid)}</strong></div>
    {!showPayments&&<>
-    <div><small>Invoice value</small><strong>{money(incurred)}</strong></div>
-    <div><small>Pending payments</small><strong className="amber-text">{money(pending)}</strong></div>
+    <div className="finance-tile"><small><Receipt size={16} aria-hidden="true"/>Invoice value</small><strong>{money(incurred)}</strong></div>
+    <div className="finance-tile"><small><History size={16} aria-hidden="true"/>Pending payments</small><strong>{money(pending)}</strong></div>
    </>}
    <div className="history-exports">
     <button className="btn" onClick={exportCsv}><Download size={16}/>Export CSV</button>

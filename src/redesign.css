@@ -16,7 +16,7 @@ body {
 .nav-shade { display: none }
 .sidebar .brand { font: 680 1.38rem/1 var(--heading-font); letter-spacing: -.052em; padding-inline: 8px }
 .sidebar .brand .brand-name { color: var(--ink) }
-.sidebar .brand-icon { width: 39px; height: 39px; border-radius: 12px; background: var(--hero); color: white }
+.sidebar .brand-icon { width: 39px; height: 39px; border-radius: 12px; background: var(--accent); color: white }
 .sidebar .project-switch { margin-block: 24px; background: var(--canvas); border-color: var(--line); border-radius: 13px }
 .sidebar .project-switch strong, .sidebar .profile strong { color: var(--ink); font-size: .87rem }
 .sidebar .project-switch small, .sidebar .profile small { color: var(--muted); font-size: .77rem }
@@ -84,9 +84,8 @@ body {
 .category-photo[data-photo='plans'] { background-position: 100% 100% }
 .history-paid-track { border-radius: 10px; background: var(--line); overflow: hidden }
 .history-paid-track i { display: block; height: 100%; border-radius: inherit; background: var(--forest) }
-.history-summary { flex-wrap: wrap }
-.history-summary > div:not(.history-exports) { padding-inline: 3px 14px }
-.history-summary > div:not(:first-child,.history-exports) { border-left: 1px solid var(--line); padding-left: 14px }
+.history-summary { flex-wrap: wrap; gap: 9px; padding: var(--panel-padding); margin-bottom: var(--panel-gap) }
+.history-summary > .finance-tile { flex: 1 1 155px; align-self: stretch; display: grid; align-content: space-between }
 .history-summary small { text-transform: none; letter-spacing: 0 }
 .history-summary .history-exports {
   margin-left: auto; display: flex; align-items: center; gap: 8px;
@@ -110,12 +109,12 @@ body {
   border-radius: 7px; font: inherit; font-size: .94rem; font-weight: 400;
 }
 .history-controls :is(select,input[type='date']) {
-  appearance: none; padding: 6px 10px; border: 1px solid var(--line); background: var(--canvas);
+  appearance: none; padding: 6px 10px; border: 1px solid var(--control-border); background: var(--surface);
 }
 .history-controls select { padding-right: 28px; cursor: pointer }
 .history-controls .search {
-  flex: auto; min-width: 0; border: 1px solid var(--line); border-radius: 10px;
-  color: var(--muted); background: var(--canvas);
+  flex: auto; min-width: 0; gap: 8px; border: 1px solid var(--control-border); border-radius: 8px;
+  color: var(--muted); background: var(--surface);
 }
 .history-controls .search input { padding: 0; border: 0; outline: none; background: transparent }
 .history-controls .search:focus-within { outline: 2px solid var(--forest); outline-offset: 2px }
@@ -172,10 +171,7 @@ button.btn {
   .heading-actions > .refresh { margin-left: auto }
   .history-controls { grid-template-columns: repeat(2,minmax(0,1fr)); padding: 13px; gap: 10px }
   .history-controls :is(select,input) { font-size: 16px }
-  .history-summary > div:not(.history-exports) { flex: 1 1 28%; min-width: 0; padding-right: 0 }
-  .history-summary > div:not(:first-child,.history-exports) { padding-left: 8px }
-  .history-summary small { font-size: .81rem }
-  .history-summary strong { font-size: 1.13rem; overflow-wrap: anywhere }
+  .history-summary > .finance-tile { flex-basis: 28% }
   .expense-table .expense-category-photo { width: 29px; border-radius: 7px }
 }
 @media (max-width: 360px) {

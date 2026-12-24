@@ -39,10 +39,10 @@ export default function Charts({expenses,trend=false,basis='paid'}:{expenses:Exp
   return {label:format(new Date(date+'-01T12:00:00'),'MMM yy'),...Object.fromEntries(categories.map(category=>[category.name,sumMoney(period.filter(expense=>expense.category===category.name).map(value))]))};
  });
  const chartAxes=<>
-  <CartesianGrid strokeDasharray="3 4" vertical={false} stroke="var(--line)"/>
+  <CartesianGrid strokeDasharray="4 4" vertical={false} stroke="var(--control-border)"/>
   <XAxis dataKey="label" axisLine={false} tickLine={false} tick={axisTick} minTickGap={26} dy={8}/>
   <YAxis width={53} axisLine={false} tickLine={false} tick={axisTick} tickFormatter={(amount:number)=>compactCurrency.format(amount)}/>
-  <Tooltip formatter={(amount)=>money(Number(amount))} contentStyle={{borderRadius:10,border:'1px solid var(--line)',background:'var(--surface)',color:'var(--ink)'}}/>
+  <Tooltip formatter={(amount)=>money(Number(amount))} contentStyle={{borderRadius:8,border:'1px solid var(--control-border)',background:'var(--surface)',color:'var(--ink)',boxShadow:'var(--panel-shadow)',fontSize:12}}/>
  </>;
 
  return <div className="report-visuals">
@@ -54,9 +54,9 @@ export default function Charts({expenses,trend=false,basis='paid'}:{expenses:Exp
    {expenses.length>0?<div className="report-trend-plot">
     <ResponsiveContainer width="100%" height="100%" minWidth={0}>
      {trend?<AreaChart data={series} margin={{left:0,right:15,top:12,bottom:8}} accessibilityLayer>
-      <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--forest)" stopOpacity={.24}/><stop offset="100%" stopColor="var(--forest)" stopOpacity={.04}/></linearGradient></defs>
+      <defs><linearGradient id={gradientId} x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--accent)" stopOpacity={.24}/><stop offset="100%" stopColor="var(--accent)" stopOpacity={.04}/></linearGradient></defs>
       {chartAxes}
-      <Area dataKey="amount" name={amountLabel} stroke="var(--forest)" strokeWidth={2.5} fill={'url(#'+gradientId+')'} isAnimationActive={!reduced} animationDuration={360} type="monotone" dot={series.length===1} activeDot={{r:5}}/>
+      <Area dataKey="amount" name={amountLabel} stroke="var(--accent)" strokeWidth={2.5} fill={'url(#'+gradientId+')'} isAnimationActive={!reduced} animationDuration={360} type="monotone" dot={series.length===1} activeDot={{r:5}}/>
      </AreaChart>:<BarChart data={series} maxBarSize={42} margin={{left:0,right:15,top:12,bottom:8}} accessibilityLayer>
       {chartAxes}
       {categories.map(category=><Bar key={category.name} dataKey={category.name} stackId="category" fill={category.color} isAnimationActive={!reduced} animationDuration={360}/>)}
