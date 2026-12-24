@@ -6,6 +6,7 @@ test('the overview groups payment activity and spending below finances and prese
  await page.goto('/');
  const feed=page.getByRole('region',{name:'Payment activity'});
  const chart=page.getByRole('region',{name:'Where the money went'});
+ const monthly=chart.getByRole('region',{name:'Monthly spending'});
  const finances=page.getByRole('region',{name:'Project finances'});
  const balance=finances.locator('.overview-balance-value');
  await expect(finances.getByRole('heading',{name:'Balance',exact:true})).toBeVisible();
@@ -19,14 +20,15 @@ test('the overview groups payment activity and spending below finances and prese
   await expect(page.getByRole('heading',{name,exact:true})).toHaveCount(0);
  }
  await expect(page.getByRole('heading',{name:'People’s contributions'})).toBeVisible();
+ await expect.poll(()=>page.locator('.overview-project-illustration').evaluate(image=>(image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
  for(const width of [320,360,768,801,1024,1440]){
   await page.setViewportSize({width,height:900});
   await expect(page.locator('.spent-value')).toHaveText('₹6,18,300');
   await expect(feed.getByRole('region',{name:'Paid today'}).locator('.paid-today-total')).toHaveText('₹38,500');
   await expect(feed.getByRole('region',{name:'Recent payments'})).toBeVisible();
   await expect(page.locator('.overview-categories [data-photo="materials"]')).toBeVisible();
-  await expect(chart.locator('.overview-ring')).toBeVisible();
-  await expect(chart.locator('.overview-ring')).toHaveCSS('background-image',/conic-gradient/);
+  await expect(monthly.locator('.recharts-bar-rectangle path').first()).toBeVisible();
+  await expect(page.locator('.overview-project-illustration')).toBeVisible();
   await expect(chart.locator('.category-drill').first()).toHaveCSS('transition-duration','0s');
   expect(await page.evaluate(()=>document.documentElement.scrollWidth)).toBe(width);
   const [feedBox,chartBox]=await Promise.all([feed.boundingBox(),chart.boundingBox()]);
@@ -34,6 +36,15 @@ test('the overview groups payment activity and spending below finances and prese
   else expect(chartBox!.x).toBeGreaterThan(feedBox!.x);
   await page.screenshot({path:`test-results/overview-${width}.png`,fullPage:true});
  }
+ await monthly.getByRole('combobox',{name:'Spending category'}).selectOption('Materials');
+ await expect(monthly.getByRole('list',{name:'Monthly spending totals'})).toHaveText(/Materials/);
+ await monthly.getByRole('button',{name:'Last 12 months'}).click();
+ await expect(monthly.getByRole('button',{name:'Last 12 months'})).toHaveAttribute('aria-pressed','true');
+ const recentPayments=feed.getByRole('region',{name:'Recent payments'});
+ await recentPayments.getByRole('searchbox',{name:'Search recent payments'}).fill('not-an-expense');
+ await expect(recentPayments.getByText('No matching payments.')).toBeVisible();
+ await recentPayments.getByRole('button',{name:'Clear filters'}).click();
+ await expect(recentPayments.locator('.payment-preview').first()).toBeVisible();
  await finances.getByRole('button',{name:'View contributions'}).press('Enter');
  const contributions=page.getByRole('region',{name:'People’s contributions'});
  await expect(contributions).toBeFocused();
@@ -43,7 +54,7 @@ test('the overview groups payment activity and spending below finances and prese
  await spent.click();
  await expect(page.getByLabel('Record type')).toHaveValue('Completed payments');
  await page.getByRole('link',{name:'Overview',exact:true}).first().click();
- await page.getByLabel('Date range').selectOption('Last month');
+ await chart.getByRole('combobox',{name:'Date range',exact:true}).selectOption('Last month');
  await expect(balance).toHaveText('₹31,700');
  await expect(page.locator('.spent-value')).toHaveText('₹6,18,300');
  await expect(page.locator('.paid-today-total')).toHaveText('₹38,500');
@@ -86,6 +97,10 @@ test('the overview groups payment activity and spending below finances and prese
  await expect(page.getByLabel('Search transactions')).toHaveValue('Agarwal');
  await page.getByRole('button',{name:'Preview as viewer'}).click();
  await expect(page.getByRole('button',{name:'Add expense',exact:true})).toHaveCount(0);
+ const search=page.getByRole('searchbox',{name:'Search expenses',exact:true});
+ await search.fill('Sharma');
+ await search.press('Enter');
+ await expect(page.getByRole('searchbox',{name:'Search transactions',exact:true})).toHaveValue('Sharma');
 });
 
 test('admin confirms an intentional repeat and a backdated payment stays out of today',async({page})=>{

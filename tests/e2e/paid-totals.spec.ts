@@ -29,8 +29,8 @@ test('expense totals count actual payments and exclude all unpaid balances witho
  await expect(page.locator('.recent-payment-list button').first()).toContainText('Partial invoice test');
  await page.getByRole('button',{name:'Clear period'}).click();
  await page.getByRole('button',{name:'Preview as viewer',exact:true}).click();await expect(total).toHaveText(money(sumMoney([base.paid,50000])));
- await expect(balance).toHaveText('-₹18,300');
- await expect(finances.getByText('Visible records')).toBeVisible();
+ await expect(balance).toHaveText('₹0');
+ await expect(finances.getByText('Visible records')).toHaveCount(0);
 });
 
 test('overview filters payment dates and history filters invoice dates in viewer mode',async({page})=>{

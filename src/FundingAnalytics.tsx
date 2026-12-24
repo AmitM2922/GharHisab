@@ -13,7 +13,7 @@ import {useTableView} from './lib/table-view';
 export default function FundingAnalytics({funding,admin}:{funding:ContributionSummary;admin:boolean}){
  const w=useWorkspace();
  const [editing,setEditing]=useState<Contribution|null|undefined>();
- const {funded,spent,balance,people,history}=funding;
+ const {funded,spent,balance,people,history,projectWide}=funding;
  const table=useTableView(people,person=>[person.name,person.share],0);
  const options:string[]=contributorNames.slice(1);
  if(editing&&!options.includes(editing.name))options.push(editing.name);
@@ -24,10 +24,10 @@ export default function FundingAnalytics({funding,admin}:{funding:ContributionSu
   <div className="contribution-overview">
    <div className="contribution-total">
     <span className="kpi-icon green"><Wallet size={19} aria-hidden="true"/></span>
-    <div><small>{admin?'Balance':'Visible balance'}</small><strong data-shortfall={balance<0||undefined}>{money(balance)}</strong></div>
+    <div><small>{projectWide?'Balance':'Visible balance'}</small><strong data-shortfall={balance<0||undefined}>{money(balance)}</strong></div>
    </div>
    <dl className="contribution-summary">
-    <div><dt>{admin?'Total funding':'Total contributed'}</dt><dd>{money(funded)}</dd></div>
+    <div><dt>{projectWide?'Total funding':'Total contributed'}</dt><dd>{money(funded)}</dd></div>
     <div><dt>Total spent</dt><dd>{money(spent)}</dd></div>
    </dl>
   </div>
@@ -37,11 +37,11 @@ export default function FundingAnalytics({funding,admin}:{funding:ContributionSu
     <table className="workspace-data-table" aria-label="Funding by source">
      <thead><tr>
       <TableSortHeader label="Source" column={0} sort={table.sort} changeSort={table.changeSort}/>
-      <TableSortHeader label={admin?'Contribution share':'Contributed'} column={1} sort={table.sort} changeSort={table.changeSort} numeric/>
+      <TableSortHeader label={projectWide?'Contribution share':'Contributed'} column={1} sort={table.sort} changeSort={table.changeSort} numeric/>
      </tr></thead>
      <tbody>{table.rows.map(person=><tr key={person.name}>
       <th scope="row">{person.name}</th>
-      <td className="table-numeric">{money(person.share)}{admin&&person.name==='Loan'&&person.contributed>0&&<small>{money(person.contributed)} received</small>}</td>
+      <td className="table-numeric">{money(person.share)}{projectWide&&person.name==='Loan'&&person.contributed>0&&<small>{money(person.contributed)} received</small>}</td>
      </tr>)}</tbody>
     </table>
    </div>

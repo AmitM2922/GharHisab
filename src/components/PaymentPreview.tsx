@@ -3,21 +3,24 @@ import {Boxes,ChevronRight,HardHat,ReceiptText} from 'lucide-react';
 import {money} from '../data';
 import {displayDate} from '../lib/history-filters';
 import type {PaymentEntry} from '../lib/payment-ledger';
+import CategoryPhoto from './CategoryPhoto';
 
 type Props={
  entry:PaymentEntry;
  open:(entry:PaymentEntry)=>void;
  showDate?:boolean;
+ showCategoryPhoto?:boolean;
  onFocus?:FocusEventHandler<HTMLButtonElement>;
  onBlur?:FocusEventHandler<HTMLButtonElement>;
 };
 
-export default function PaymentPreview({entry,open,showDate,onFocus,onBlur}:Props){
+export default function PaymentPreview({entry,open,showDate,showCategoryPhoto,onFocus,onBlur}:Props){
  const {expense,payment}=entry;
  const Icon=expense.category==='Materials'?Boxes:expense.category==='Contractor costs'?HardHat:ReceiptText;
  return <button type="button" className="payment-preview" onFocus={onFocus} onBlur={onBlur}
   onClick={event=>{event.currentTarget.focus({preventScroll:true});open(entry)}}>
-  <span className="recent-payment-icon" aria-hidden="true"><Icon size={16}/></span>
+  {showCategoryPhoto?<CategoryPhoto category={expense.category} className="recent-payment-photo"/>
+   :<span className="recent-payment-icon" aria-hidden="true"><Icon size={16}/></span>}
   <span className="recent-payment-name"><strong>{expense.title}</strong><small>{expense.vendor}</small></span>
   <span className="recent-payment-value">
    <strong>{money(payment.amount)}</strong>

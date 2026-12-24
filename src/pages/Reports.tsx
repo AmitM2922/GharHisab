@@ -60,7 +60,7 @@ function reportData(report:ReportType,expenses:Expense[],range:string,funding:Co
   }
   case 'Contributions':
    return {
-    headings:admin?['Source','Contribution share (INR)','Spent (INR)']:['Source','Contributed (INR)'],
+    headings:['Source',funding.projectWide?'Contribution share (INR)':'Contributed (INR)',...(admin?['Spent (INR)']:[])],
     rows:funding.people.map(person=>[person.name,person.share,...(admin?[person.spent]:[])]),
    };
   case 'Contribution history':
@@ -132,7 +132,7 @@ function ReportWorkspace({report,setReport,range,headings,rows,funding,admin}:Re
  const exportReport=()=>{
   const csvRows=[headings,...table.filteredRows,[totalLabel,...totalColumns.slice(1).map(value=>value??'')]];
   if(contributionReport){
-   csvRows.push(admin?['Total funding (INR)',funding.funded]:['Total spent (INR)',funding.spent]);
+   csvRows.push(funding.projectWide?['Total funding (INR)',funding.funded]:['Total spent (INR)',funding.spent]);
    csvRows.push(['Balance (INR)',funding.balance]);
   }
   downloadCsv('gharhisab-'+report.toLowerCase().replaceAll(' ','-'),csvRows);
@@ -152,8 +152,8 @@ function ReportWorkspace({report,setReport,range,headings,rows,funding,admin}:Re
     <button className="btn" onClick={()=>window.print()}><Printer size={16}/>Print</button>
    </div>
   </div>
-  {contributionReport&&<p className="report-allocation-note report-workspace-balance">{admin?'Balance':'Visible balance'} <strong>{money(funding.balance)}</strong>
-   {admin?<> · Total funding {money(funding.funded)}</>:<> · Total spent {money(funding.spent)}</>}
+  {contributionReport&&<p className="report-allocation-note report-workspace-balance">{funding.projectWide?'Balance':'Visible balance'} <strong>{money(funding.balance)}</strong>
+   {funding.projectWide?<> · Total funding {money(funding.funded)}</>:<> · Total spent {money(funding.spent)}</>}
    {admin&&funding.hasUnassignedPayments&&<><br/>Payments on expenses without a source are counted under Amit.</>}
   </p>}
   <TableFilters {...table} searchLabel="Search report" filterLabel={filterLabels[report]}/>

@@ -5,9 +5,9 @@ import {QueryClient,QueryClientProvider} from '@tanstack/react-query';
 import {AnimatePresence,motion,MotionConfig,useReducedMotion} from 'framer-motion';
 import {
   AlertCircle, ArrowUpRight, Boxes, Building2, CalendarDays, ChartNoAxesCombined,
-  CheckCircle2, ChevronRight, Download, Ellipsis, Eye, HardHat, History, House,
+  CheckCircle2, Download, Ellipsis, Eye, HardHat, History, House,
   LayoutDashboard, LockKeyhole, Menu, Plus, Printer, Receipt, RefreshCw,
-  ShieldCheck, Users, Wallet, X,
+  Search, ShieldCheck, Users, Wallet, X,
 } from 'lucide-react';
 import {type Expense,money} from './data';
 import ExpenseForm from './ExpenseForm';
@@ -15,13 +15,13 @@ import OverviewHighlights from './OverviewHighlights';
 import HeaderTools from './HeaderTools';
 import ExpenseDetails from './ExpenseDetails';
 import LedgerHistory,{exportExpenseCsv} from './pages/LedgerHistory';
-import {displayDate,historyLink} from './lib/history-filters';
+import {historyLink} from './lib/history-filters';
 import AuthDialog from './components/AuthDialog';
 import {WorkspaceProvider,useWorkspace} from './app/Workspace';
 import {dateRanges,inPeriod,totals} from './lib/accounting';
 import {contributionSummary} from './lib/contributors';
 import {latestPayment,paymentsForExpenses,type PaymentEntry} from './lib/payment-ledger';
-import {useKolkataDay,usePaymentArrivals} from './usePaidToday';
+import {usePaymentArrivals} from './usePaidToday';
 import './styles.css';
 import './transactions.css';
 import './mobile.css';
@@ -48,6 +48,10 @@ const navGroups=[
   {label:'Workspace',items:[['/','Overview',LayoutDashboard],['/project','Project details',House]]},
   {label:'Records',items:[['/expenses','Expense history',Receipt],['/materials','Materials',Boxes],['/contractors','Contractor costs',HardHat],['/vendors','Vendors',Users]]},
   {label:'Insights',items:[['/reports','Reports & analytics',ChartNoAxesCombined]]},
+] as const;
+const topNavItems=[
+  ['/','Overview'],['/expenses','Expenses'],['/materials','Materials'],['/vendors','Vendors'],
+  ['/contractors','Contractors'],['/reports','Reports'],['/project','Project'],
 ] as const;
 
 type Notification={message:string; tone:'success'|'error'};
@@ -95,7 +99,7 @@ function AppContent({onLogin}:{onLogin:()=>void}){
   const isReports=path==='/reports';
   const navigate=useNavigate();
   const reduced=useReducedMotion();
-  const day=useKolkataDay(()=>{void w.refresh().catch(()=>{})});
+  const day=w.day;
   const [menu,setMenu]=useState(false);
   const [modal,setModal]=useState(false);
   const [selectedId,setSelectedId]=useState<string|null>(null);
@@ -123,8 +127,6 @@ function AppContent({onLogin}:{onLogin:()=>void}){
     const targets=navRef.current?.querySelectorAll<HTMLElement>('button,a[href]');
     const first=targets?.[0],last=targets?.[targets.length-1];
     first?.focus({preventScroll:true});
-    const desktop=window.matchMedia('(min-width: 801px)');
-    const closeOnDesktop=(event:MediaQueryListEvent)=>{if(event.matches)setMenu(false)};
     const keydown=(event:KeyboardEvent)=>{
       if(event.key==='Escape'){
         setMenu(false);
@@ -135,11 +137,7 @@ function AppContent({onLogin}:{onLogin:()=>void}){
       if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}
     };
     document.addEventListener('keydown',keydown);
-    desktop.addEventListener('change',closeOnDesktop);
-    return()=>{
-      document.removeEventListener('keydown',keydown);
-      desktop.removeEventListener('change',closeOnDesktop);
-    };
+    return()=>document.removeEventListener('keydown',keydown);
   },[menu]);
 
   const notify=(message:string,tone:Notification['tone']='success')=>{
@@ -157,8 +155,10 @@ function AppContent({onLogin}:{onLogin:()=>void}){
   const arrivals=usePaymentArrivals(entries,day,isOverview,admin);
   const withinPeriod=inPeriod(range,day);
   const scoped=expenses.filter(expense=>withinPeriod(expense.date));
-  const projectFunding=useMemo(()=>contributionSummary(entries,data.contributions,inPeriod('All time'),admin),[entries,data.contributions,admin]);
-  const funding=useMemo(()=>range==='All time'?projectFunding:contributionSummary(entries,data.contributions,inPeriod(range,day),admin),[projectFunding,entries,data.contributions,range,day,admin]);
+  const fundingPeriod=dateRanges.find(option=>option===range)??'All time';
+  const sharedFunding=admin?undefined:data.projectFunding;
+  const projectFunding=useMemo(()=>contributionSummary(entries,data.contributions,inPeriod('All time'),admin,sharedFunding?.['All time']),[entries,data.contributions,admin,sharedFunding]);
+  const funding=useMemo(()=>fundingPeriod==='All time'?projectFunding:contributionSummary(entries,data.contributions,inPeriod(fundingPeriod,day),admin,sharedFunding?.[fundingPeriod]),[projectFunding,entries,data.contributions,fundingPeriod,day,admin,sharedFunding]);
   const reportTotals=totals(scoped);
   const viewPending=()=>navigate(historyLink({status:'Pending dues'}));
   const viewSearch=(value:string)=>navigate(historyLink({q:value}));
@@ -201,31 +201,43 @@ function AppContent({onLogin}:{onLogin:()=>void}){
     <main id="main-content">
       {w.demo&&<div className="demo-bar"><span>Demo mode<span className="demo-desc"> · Changes reset on reload</span></span><button onClick={account}><Eye size={14} aria-hidden="true"/>{admin?'Preview as viewer':'Preview as admin'}</button></div>}
       <header className="app-topbar">
-        <div className="breadcrumb">
+        <div className="topbar-identity">
           <button className="icon-btn mobile-menu" aria-label="Open navigation" aria-expanded={menu} aria-controls="main-navigation" onClick={openMenu}><Menu size={21} aria-hidden="true"/></button>
-          <span className="mobile-wordmark">GharHisab</span>
-          <House className="desktop-crumb" size={16} aria-hidden="true"/>
-          <span className="desktop-crumb">Workspace</span><ChevronRight className="desktop-crumb" size={14} aria-hidden="true"/><strong className="desktop-crumb">{title}</strong>
+          <NavLink to="/" end className="workspace-brand"><House size={24} aria-hidden="true"/>GharHisab</NavLink>
         </div>
+        <nav className="topbar-nav" aria-label="Workspace navigation">
+          {topNavItems.map(([url,label])=><NavLink key={url} to={url} end={url==='/'}>{label}</NavLink>)}
+          <button type="button" className="topbar-more" aria-label="Open navigation" aria-expanded={menu} aria-controls="main-navigation" onClick={openMenu}><Ellipsis size={19} aria-hidden="true"/></button>
+        </nav>
         <div className="topbar-meta">
-          {!w.demo&&<div className="live-bar"><span className="live-dot" aria-hidden="true"/><span>Live<span className="live-role"> project</span></span></div>}
+          <form className="topbar-search" role="search" aria-label="Find an expense" onSubmit={event=>{
+            event.preventDefault();
+            const form=event.currentTarget;
+            const query=new FormData(form).get('q')?.toString().trim()??'';
+            viewSearch(query);
+            form.reset();
+          }}>
+            <button type="submit" aria-label="Submit expense search"><Search size={15} aria-hidden="true"/></button>
+            <input type="search" name="q" aria-label="Search expenses" placeholder="Search expenses"/>
+          </form>
+          {!w.demo&&<div className="live-bar"><span className="live-dot" aria-hidden="true"/><span>Live</span></div>}
           <HeaderTools expenses={expenses} admin={admin} toggleAdmin={account} openExpense={openExpense}/>
+          {admin&&<button type="button" className="btn primary topbar-add" onClick={openAdd}><Plus size={17} aria-hidden="true"/>Add expense</button>}
         </div>
       </header>
       <motion.div key={path} className="content" initial={reduced?false:{opacity:0,y:8}} animate={{opacity:1,y:0}} transition={{duration:reduced?0:.24,ease:'easeOut'}}>
-        <div className={isOverview?'page-heading overview-page-heading':'page-heading'}>
+        {!isOverview&&<div className="page-heading">
           <div className="page-heading-copy">
             <h1>{title}</h1>
-            <p className="project-label">{project.name}{isOverview&&<> <span aria-hidden="true">·</span> <time dateTime={day}>{displayDate(day)}</time></>}</p>
+            <p className="project-label">{project.name}</p>
           </div>
           <div className="heading-actions">
             <button className={'icon-btn refresh '+(refreshing?'spinning':'')} disabled={refreshing} aria-label="Refresh records" onClick={refreshRecords}><RefreshCw size={17} aria-hidden="true"/></button>
             {isReports&&<label className="select-wrap"><CalendarDays size={17} aria-hidden="true"/><select aria-label="Date range" value={range} onChange={event=>setRange(event.target.value)}>{dateRanges.map(option=><option key={option}>{option}</option>)}</select></label>}
-            {admin&&<button className="btn primary" onClick={openAdd}><Plus size={17} aria-hidden="true"/>Add expense</button>}
           </div>
-        </div>
+        </div>}
         <Suspense fallback={<Loading label={'Loading '+title.toLowerCase()}/>}>
-          {isOverview&&<OverviewHighlights data={data} projectFunding={projectFunding} day={day} range={range} setRange={setRange} onPending={viewPending} entries={entries} todayEntries={todayEntries} arrivals={arrivals} openPayment={openPayment}><FundingAnalytics funding={funding} admin={admin}/></OverviewHighlights>}
+          {isOverview&&<OverviewHighlights data={data} projectFunding={projectFunding} day={day} range={range} setRange={setRange} onPending={viewPending} entries={entries} todayEntries={todayEntries} arrivals={arrivals} openPayment={openPayment} refreshing={refreshing} onRefresh={refreshRecords}><FundingAnalytics funding={funding} admin={admin}/></OverviewHighlights>}
           {(path==='/expenses'||path==='/contractors')&&<LedgerHistory expenses={expenses} entries={entries} day={day} contractor={path==='/contractors'} demo={w.demo} admin={admin} error={w.error} open={openExpense} refresh={refreshRecords} notify={notify}/>}
           {isReports&&<>
             <section className="report-finances" aria-label="Report totals">

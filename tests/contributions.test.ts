@@ -1,6 +1,6 @@
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {contributionSummary} from '../src/lib/contributors';
+import {contributionSummary,projectFundingByPeriod} from '../src/lib/contributors';
 import {inPeriod,totals} from '../src/lib/accounting';
 import {paymentsForExpenses} from '../src/lib/payment-ledger';
 import {seed} from '../src/data';
@@ -44,6 +44,15 @@ test('Amit covers the remainder after loan spending and recorded funding from ot
  const publicSummary=contributionSummary(payments,records(funding),inPeriod('All time'),false);
  assert.deepEqual(publicSummary.people.map(person=>person.share),[0,45000,39000,100000]);
  assert.equal(publicSummary.balance,-48518);
+
+ const visibleHistory=records(funding).filter(record=>record.name!=='Govt.');
+ const shared=projectFundingByPeriod(payments,records(funding),'2026-12-14')['This month'];
+ const publicProject=contributionSummary(payments.slice(1),visibleHistory,inPeriod('This month','2026-12-14'),false,shared);
+ assert.deepEqual(publicProject.people.map(person=>person.share),[99418,45000,39000,49100]);
+ assert.equal(publicProject.funded,283418);
+ assert.equal(publicProject.spent,232518);
+ assert.equal(publicProject.balance,50900);
+ assert.deepEqual(publicProject.history,visibleHistory);
 });
 
 test('changing the source moves only spending and unassigned expenses count under Amit',()=>{

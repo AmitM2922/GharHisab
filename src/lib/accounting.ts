@@ -3,6 +3,7 @@ import {Expense} from '../data';
 const kolkataDate=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Kolkata',year:'numeric',month:'2-digit',day:'2-digit'});
 export const today=(now=new Date())=>kolkataDate.format(now);
 export const dateRanges=['All time','This month','Last month','Last 2 months'] as const;
+export type DateRange=(typeof dateRanges)[number];
 export type DateBounds={from:string;to:string};
 const calendarRanges=new Map<string,readonly [number,number]>([['This month',[0,1]],['Last month',[-1,0]],['Last 2 months',[-1,1]]]);
 

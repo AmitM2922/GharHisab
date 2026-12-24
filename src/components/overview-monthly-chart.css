@@ -1,0 +1,139 @@
+.monthly-spending {
+  min-width: 0;
+  padding-bottom: 16px;
+}
+
+.monthly-spending-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 9px 12px;
+  margin-bottom: 9px;
+}
+
+.monthly-spending-heading h2 {
+  margin: 0;
+  font-size: 1.16rem;
+  font-weight: 690;
+  line-height: 1.2;
+  letter-spacing: -.032em;
+}
+
+.monthly-spending-controls {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 7px;
+  min-width: 0;
+}
+
+.monthly-spending-periods {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 2px;
+  padding: 2px;
+  border: 1px solid #d4e3f0;
+  background: #e8f1fa;
+  border-radius: 7px;
+}
+
+.monthly-spending-controls :is(button,select) {
+  color: var(--ink);
+  font: inherit;
+  font-size: .76rem;
+  font-weight: 620;
+  border-radius: 5px;
+}
+
+.monthly-spending-periods button {
+  min-height: 31px;
+  padding: 0 8px;
+  white-space: nowrap;
+  border: 1px solid transparent;
+  background: transparent;
+}
+
+.monthly-spending-periods button[aria-pressed='true'] {
+  background: var(--surface);
+  border-color: #d4e3f0;
+  box-shadow: 0 1px 3px #183e6312;
+}
+
+.monthly-spending-periods button:hover {
+  background: #f2f8ff;
+}
+
+.monthly-spending-controls select {
+  min-height: 36px;
+  max-width: 100%;
+  padding: 0 6px;
+  border: 1px solid #d4e3f0;
+  background: var(--surface);
+}
+
+.monthly-spending-plot {
+  min-width: 0;
+  height: clamp(180px, 18vw, 224px);
+}
+
+.monthly-spending-empty {
+  display: grid;
+  place-items: center;
+  min-height: 142px;
+  margin: 12px 0 0;
+  padding: 12px;
+  color: var(--muted);
+  border: 1px dashed #ccdeee;
+  border-radius: 9px;
+  text-align: center;
+  font-size: .85rem;
+}
+
+.monthly-spending-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 8px 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.monthly-spending-legend li {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 7px;
+  color: var(--ink);
+  border-radius: 5px;
+  background: #e7f2fc;
+  font-size: .76rem;
+}
+
+.monthly-spending-legend strong {
+  font-weight: 670;
+  font-variant-numeric: tabular-nums;
+}
+
+.monthly-spending-key {
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: #1d60df;
+}
+
+.monthly-spending-key.other {
+  background: #bfd9f3;
+  border: 1px solid #75a4d1;
+}
+
+@media (max-width: 650px) {
+  .monthly-spending-periods button {
+    min-height: 40px;
+  }
+  .monthly-spending-controls select {
+    min-height: 44px;
+    font-size: 16px;
+  }
+}

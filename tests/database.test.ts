@@ -311,5 +311,61 @@ test('PostgreSQL migration: permissions, public privacy, accounting, idempotency
  await remove('expenses',created.id);
  await db.exec('reset role');
  assert.equal((await db.query<{n:number}>('select count(*)::int n from public.additional_expense_receipts')).rows[0].n,0);
+
+ // Isolate funding totals from the earlier invoice and contribution fixtures.
+ await role(admin);
+ const existing = await snapshot();
+ for(const invoice of existing.expenses)await remove('expenses',invoice.id);
+ for(const contribution of existing.contributions)await remove('contributions',contribution.id);
+ const {current_month,last_month,older_month,next_month}=(await db.query<{
+  current_month:string;last_month:string;older_month:string;next_month:string;
+ }>(`with calendar as (select date_trunc('month',now() at time zone 'Asia/Kolkata')::date as month_start)
+ select month_start::text as current_month,
+  (month_start-interval '1 month')::date::text as last_month,
+  (month_start-interval '2 months')::date::text as older_month,
+  (month_start+interval '1 month')::date::text as next_month
+ from calendar`)).rows[0];
+ const publicFunded=await save({...expense,date:older_month,paid:1000,funding_source:'Amit Mulmule'});
+ await savePayment({expense_id:publicFunded,date:last_month,amount:9990.5,method:'UPI'});
+ const privateLoan=await save({...expense,title:'PRIVATE_FUNDING_INVOICE',date:older_month,paid:0,funding_source:'Loan',is_public:false});
+ const privateLoanPayment=await savePayment({expense_id:privateLoan,date:current_month,amount:4910.25,method:'UPI'});
+ await record('contributions',{name:'Loan',date:current_month,amount:10000});
+ await record('contributions',{name:'Sumit',date:last_month,amount:4500});
+ const privateContribution=await record('contributions',{name:'Government',date:current_month,amount:3900,is_public:false});
+ await record('contributions',{name:'Government',date:older_month,amount:100.25});
+ await record('contributions',{name:'Government',date:next_month,amount:26.5});
+ await db.exec('reset role');
+ await db.exec(await readFile('supabase/migrations/202612160001_shared_funding_totals.sql','utf8'));
+ await role(admin);
+ const adminFundingSnapshot=await snapshot();
+ assert.equal(adminFundingSnapshot.projectFunding,undefined);
+ assert.equal(adminFundingSnapshot.expenses.find((e:any)=>e.id===privateLoan).funding_source,'Loan');
+ assert(adminFundingSnapshot.contributions.some((c:any)=>c.id===privateContribution));
+ for(const viewer of [undefined,other]){
+  await role(viewer);
+  const publicFundingSnapshot=await snapshot();
+  assert.deepEqual(publicFundingSnapshot.projectFunding,{
+   'All time':{
+    contributions:[{name:'Government',amount:4026.75},{name:'Loan',amount:10000},{name:'Sumit',amount:4500}],
+    spent:15900.75,loanUsed:4910.25,
+   },
+   'This month':{
+    contributions:[{name:'Government',amount:3900},{name:'Loan',amount:10000}],spent:4910.25,loanUsed:4910.25,
+   },
+   'Last month':{
+    contributions:[{name:'Sumit',amount:4500}],spent:9990.5,loanUsed:0,
+   },
+   'Last 2 months':{
+    contributions:[{name:'Government',amount:3900},{name:'Loan',amount:10000},{name:'Sumit',amount:4500}],
+    spent:14900.75,loanUsed:4910.25,
+   },
+  });
+  assert(!publicFundingSnapshot.expenses.some((e:any)=>e.id===privateLoan));
+  assert(!publicFundingSnapshot.payments.some((p:any)=>p.id===privateLoanPayment));
+  assert(!publicFundingSnapshot.contributions.some((c:any)=>c.id===privateContribution));
+  assert.equal(publicFundingSnapshot.expenses.find((e:any)=>e.id===publicFunded).funding_source,undefined);
+  assert.equal(publicFundingSnapshot.activity.length,0);
+  await assert.rejects(db.exec('select private.app_snapshot_before_shared_funding()'),/permission denied/);
+ }
  }finally{await db.close()}
 });
